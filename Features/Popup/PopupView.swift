@@ -134,7 +134,8 @@ struct PopupView: View {
     @Environment(UserConfig.self) private var userConfig
     @Binding var isVisible: Bool
     let selectionData: SelectionData?
-    let lookupResults: [LookupResult]
+    let content: String
+    let lookupEntries: [[String: Any]]
     let dictionaryStyles: [String: String]
     let screenSize: CGSize
     let isVertical: Bool
@@ -156,8 +157,6 @@ struct PopupView: View {
     var sasayakiPlayer: SasayakiPlayer?
     var wasPaused = false
     
-    @State private var content: String = ""
-    @State private var lookupEntries: [[String: Any]] = []
     @State private var controlsHeight: CGFloat = 0
     @State private var backCount: Int = 0
     @State private var forwardCount: Int = 0
@@ -165,10 +164,10 @@ struct PopupView: View {
     @State private var forwardTrigger: Bool = false
     
     init(
-        userConfig: UserConfig,
         isVisible: Binding<Bool>,
         selectionData: SelectionData?,
-        lookupResults: [LookupResult],
+        content: String,
+        lookupEntries: [[String: Any]],
         dictionaryStyles: [String: String],
         screenSize: CGSize,
         isVertical: Bool,
@@ -192,7 +191,8 @@ struct PopupView: View {
     ) {
         _isVisible = isVisible
         self.selectionData = selectionData
-        self.lookupResults = lookupResults
+        self.content = content
+        self.lookupEntries = lookupEntries
         self.dictionaryStyles = dictionaryStyles
         self.screenSize = screenSize
         self.isVertical = isVertical
@@ -213,10 +213,6 @@ struct PopupView: View {
         self.sasayakiCue = sasayakiCue
         self.sasayakiPlayer = sasayakiPlayer
         self.wasPaused = wasPaused
-        
-        let cache = Self.buildContent(lookupResults: lookupResults, userConfig: userConfig)
-        _content = State(initialValue: cache.content)
-        _lookupEntries = State(initialValue: cache.lookupEntries)
     }
     
     private var layout: PopupLayout? {
@@ -517,7 +513,7 @@ struct PopupView: View {
         return entries
     }
     
-    private static func buildContent(lookupResults: [LookupResult], userConfig: UserConfig) -> (content: String, lookupEntries: [[String: Any]]) {
+    static func buildContent(lookupResults: [LookupResult], userConfig: UserConfig) -> (content: String, lookupEntries: [[String: Any]]) {
         let entries = buildLookupEntries(lookupResults: lookupResults)
         
         let collapsedDictionaries = userConfig.collapseMode == .custom

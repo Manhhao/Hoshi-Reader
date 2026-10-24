@@ -161,10 +161,10 @@ struct DictionarySearchView: View {
                 ForEach($popups) { $popup in
                     let popupId = popup.id
                     PopupView(
-                        userConfig: userConfig,
                         isVisible: $popup.showPopup,
                         selectionData: popup.currentSelection,
-                        lookupResults: popup.lookupResults,
+                        content: popup.content,
+                        lookupEntries: popup.lookupEntries,
                         dictionaryStyles: popup.dictionaryStyles,
                         screenSize: geometry.size,
                         isVertical: popup.isVertical,
@@ -298,10 +298,12 @@ struct DictionarySearchView: View {
         for style in LookupEngine.shared.getStyles() {
             dictionaryStyles[String(style.dict_name)] = String(style.styles)
         }
+        let cache = PopupView.buildContent(lookupResults: lookupResults, userConfig: UserConfig.shared)
         let popup = PopupItem(
             showPopup: false,
             currentSelection: selection,
-            lookupResults: lookupResults,
+            content: cache.content,
+            lookupEntries: cache.lookupEntries,
             dictionaryStyles: dictionaryStyles,
             isVertical: isVertical,
             isFullWidth: isFullWidth,

@@ -23,7 +23,8 @@ struct PopupItem: Identifiable {
     let id: UUID = UUID()
     var showPopup: Bool
     var currentSelection: SelectionData?
-    var lookupResults: [LookupResult] = []
+    var content: String = ""
+    var lookupEntries: [[String: Any]] = []
     var dictionaryStyles: [String: String] = [:]
     var isVertical: Bool
     var isFullWidth: Bool
@@ -645,10 +646,12 @@ class ReaderViewModel {
         if sasayakiPlayer.hasAudio, let offset = selection.normalizedOffset {
             cue = sasayakiPlayer.findCue(chapterIndex: index, offset: offset)
         }
+        let cache = PopupView.buildContent(lookupResults: lookupResults, userConfig: UserConfig.shared)
         let popup = PopupItem(
             showPopup: false,
             currentSelection: selection,
-            lookupResults: lookupResults,
+            content: cache.content,
+            lookupEntries: cache.lookupEntries,
             dictionaryStyles: dictionaryStyles,
             isVertical: isVertical,
             isFullWidth: isFullWidth,
