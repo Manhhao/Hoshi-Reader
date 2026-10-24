@@ -13,12 +13,6 @@ enum SortOption: String, CaseIterable, Identifiable {
     case title = "Title"
     
     var id: String { self.rawValue }
-    var icon: String {
-        switch self {
-        case .recent: return "clock"
-        case .title: return "textformat.size.larger.ja"
-        }
-    }
 }
 
 nonisolated struct BookMetadata: Codable, Identifiable, Hashable {

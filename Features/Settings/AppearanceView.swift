@@ -192,6 +192,10 @@ struct AppearanceView: View {
                             ), in: 10...60, step: 5)
                         }
                     } else {
+                        if UIDevice.current.userInterfaceIdiom == .pad {
+                            Toggle("Two-Page Spread", isOn: $userConfig.readerSpread)
+                        }
+                        
                         Toggle("Paragraph Mode", isOn: $userConfig.paragraphMode)
                         
                         if userConfig.paragraphMode {
@@ -308,7 +312,7 @@ struct AppearanceView: View {
                         
                         VStack {
                             Toggle("Always Show Progress", isOn: $userConfig.readerAlwaysShowProgress)
-                            Text("Shows progress at the bottom even when the UI is hidden.")
+                            Text("Shows progress even when the UI is hidden.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -323,7 +327,6 @@ struct AppearanceView: View {
                             .pickerStyle(.segmented)
                             .frame(width: 120)
                         }
-                        .disabled(userConfig.readerAlwaysShowProgress)
                     }
                 }
                 

@@ -624,6 +624,9 @@
         }
       }
     },
+    "Ascending" : {
+
+    },
     "Attribution" : {
       "comment" : "Context: Settings > About. Surrounding UI shows app version, GitHub/privacy links, dependency licenses, and attribution sections.",
       "localizations" : {
@@ -1422,6 +1425,9 @@
         }
       }
     },
+    "Descending" : {
+
+    },
     "Determines if statistics will be merged entry by entry or replaced completely on a sync." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
       "localizations" : {
@@ -1712,6 +1718,17 @@
     },
     "Google Drive already has a library. Merging combines changes from both libraries." : {
 
+    },
+    "Grid" : {
+      "comment" : "Context: Bookshelf toolbar menu. Switches the bookshelf between grid and list layout.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网格"
+          }
+        }
+      }
     },
     "Height" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -2019,6 +2036,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "行高"
+          }
+        }
+      }
+    },
+    "List" : {
+      "comment" : "Context: Bookshelf toolbar menu. Switches the bookshelf between grid and list layout.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表"
           }
         }
       }
@@ -2742,6 +2770,15 @@
         }
       }
     },
+    "Reset" : {
+
+    },
+    "Reset Order" : {
+
+    },
+    "Reset Order?" : {
+
+    },
     "Reset Time" : {
       "comment" : "Context: Statistics > Settings. Time of day used as the boundary between daily statistics, not an action that erases recorded time.",
       "localizations" : {
@@ -2840,6 +2877,9 @@
           }
         }
       }
+    },
+    "Select" : {
+
     },
     "Selector" : {
       "comment" : "Context: Dictionary custom CSS editor. Surrounding UI shows a menu of dictionary CSS selectors that can be inserted into the editor.",
@@ -3074,12 +3114,12 @@
         }
       }
     },
-    "Shows progress at the bottom even when the UI is hidden." : {
+    "Shows progress even when the UI is hidden." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "界面隐藏时，仍于底部显示进度。"
+            "value" : "界面隐藏时，仍显示进度。"
           }
         }
       }
@@ -3136,17 +3176,6 @@
         }
       }
     },
-    "Sort" : {
-      "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "排序"
-          }
-        }
-      }
-    },
     "Sort Option Recent" : {
       "localizations" : {
         "en" : {
@@ -3175,17 +3204,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按标题排序"
-          }
-        }
-      }
-    },
-    "Sorting by..." : {
-      "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "排序方式…"
           }
         }
       }
@@ -3415,6 +3433,9 @@
         }
       }
     },
+    "This restores the default order on all devices." : {
+
+    },
     "This will clear cached folder ids and book covers." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3579,6 +3600,9 @@
 
     },
     "Transcription" : {
+
+    },
+    "Two-Page Spread" : {
 
     },
     "Unread" : {

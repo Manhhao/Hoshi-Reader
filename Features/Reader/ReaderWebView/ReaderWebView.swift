@@ -81,6 +81,8 @@ final class HoshiWKWebView: WKWebView {
     var onHighlightUpdated: ((HighlightColor, UUID) -> Void)?
     var hasSelection: Bool = false
     
+    override var safeAreaInsets: UIEdgeInsets { .zero }
+    
     // https://stackoverflow.com/a/78488754
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
@@ -139,6 +141,7 @@ struct ReaderWebView: UIViewRepresentable {
     let viewSize: CGSize
     var topInset: CGFloat = 0
     var bottomInset: CGFloat = 0
+    var foldWidth: CGFloat = 0
     let bridge: WebViewBridge
     let textColor: String?
     let sasayakiTextColor: Color
@@ -177,11 +180,7 @@ struct ReaderWebView: UIViewRepresentable {
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        readerViewController?.setContentScrollView(webView.scrollView)
-        if #available(iOS 26.0, *) {
-            webView.scrollView.topEdgeEffect.style = .soft
-            webView.scrollView.bottomEdgeEffect.style = .soft
-        }
+        readerViewController?.setReaderScrollView(webView.scrollView)
         webView.scrollView.isScrollEnabled = false
         webView.navigationDelegate = context.coordinator
         
@@ -344,14 +343,13 @@ struct ReaderWebView: UIViewRepresentable {
         
         init(_ parent: ReaderWebView) {
             self.parent = parent
-            if let cache = BookStorage.load(PageCache.self, from: parent.rootURL.appendingPathComponent(FileNames.pages)),
-               cache.layout == parent.layout {
+            if let cache = BookStorage.load([PageCache].self, from: parent.rootURL.appendingPathComponent(FileNames.pages))?.first(where: { $0.layout == parent.layout }) {
                 pageStarts = cache.pageStarts
             }
         }
         
         func measurePages() {
-            guard parent.userConfig.readerProgressCount == .pages else {
+            guard parent.userConfig.readerProgressCount == .pages || parent.userConfig.readerProgressCount == .characters && parent.foldWidth > 0 && parent.userConfig.readerAlwaysShowProgress else {
                 stopMeasuringPages()
                 return
             }
@@ -384,8 +382,9 @@ struct ReaderWebView: UIViewRepresentable {
                 pageStarts.append(starts)
                 let spineIndex = pageStarts.count
                 if spineIndex == parent.spineURLs.count {
-                    let cache = PageCache(layout: parent.layout, pageStarts: pageStarts)
-                    try? BookStorage.save(cache, inside: parent.rootURL, as: FileNames.pages)
+                    let caches = BookStorage.load([PageCache].self, from: parent.rootURL.appendingPathComponent(FileNames.pages)) ?? []
+                    let cache = [PageCache(layout: parent.layout, pageStarts: pageStarts)] + caches.filter { $0.layout != parent.layout && $0.layout.content == parent.layout.content }
+                    try? BookStorage.save(Array(cache.prefix(6)), inside: parent.rootURL, as: FileNames.pages)
                     parent.onPagesChanged(pageStarts)
                     stopMeasuringPages()
                 } else {
@@ -504,13 +503,19 @@ struct ReaderWebView: UIViewRepresentable {
             let horizontalPadding = Double(parent.userConfig.horizontalPadding)
             let topInset = Double(parent.topInset)
             let bottomInset = Double(parent.bottomInset)
+            let foldWidth = Double(parent.foldWidth)
+            let spread = foldWidth > 0
             
             let writingMode = parent.userConfig.verticalWriting ? "vertical-rl" : "horizontal-tb"
             
-            let gap = "\(horizontalPadding)vw"
-            let columnWidth = "calc(var(--page-width, 100vw) - \(gap) - 1px)"
+            let pages = spread ? 2 : 1
+            let gap = spread ? "max(\(foldWidth)px, \(horizontalPadding)vw)" : "\(horizontalPadding)vw"
+            let columnWidth = "calc(var(--page-width, 100vw) / \(pages) - \(gap) - 1px)"
             
             let sidePadding = "calc(\(gap) / 2)"
+            let leftPadding = spread && parent.userConfig.verticalWriting
+            ? "calc(var(--page-width, 100vw) / 2 + \(sidePadding))"
+            : sidePadding
             let topPadding = "calc(\(verticalPadding / 2)vh + \(topInset)px)"
             let bottomPadding = "calc(\(verticalPadding / 2)vh + \(bottomInset)px)"
             
@@ -659,7 +664,7 @@ struct ReaderWebView: UIViewRepresentable {
                 -webkit-column-axis: horizontal !important;
                 column-width: \(columnWidth) !important;
                 column-gap: \(gap);
-                padding: \(topPadding) \(sidePadding) \(bottomPadding) \(sidePadding) !important;
+                padding: \(topPadding) \(sidePadding) \(bottomPadding) \(leftPadding) !important;
                 \(gridCss)
             }
             body * {
@@ -736,13 +741,15 @@ struct ReaderWebView: UIViewRepresentable {
             """
             
             let spacerJs: String = {
-                guard horizontalPadding > 0 else { return "" }
+                guard spread || horizontalPadding > 0 else { return "" }
                 return """
-                var spacer = document.createElement('div');
-                spacer.style.\(parent.userConfig.verticalWriting ? "width" : "height") = '100%';
-                spacer.style.display = 'block';
-                spacer.style.breakInside = 'avoid';
-                document.body.appendChild(spacer);
+                for (var i = 0; i < \(pages); i++) {
+                    var spacer = document.createElement('div');
+                    spacer.style.\(parent.userConfig.verticalWriting ? "width" : "height") = '100%';
+                    spacer.style.display = 'block';
+                    spacer.style.breakInside = 'avoid';
+                    document.body.appendChild(spacer);
+                }
                 """
             }()
             
@@ -823,6 +830,7 @@ struct ReaderWebView: UIViewRepresentable {
                 \(highlightsJs)
                 \(paragraphJs)
                 window.hoshiReader.pageWidth = \(pageWidth);
+                window.hoshiReader.pages = \(pages);
                 window.hoshiReader.registerCopyText();
                 
                 \(furiganaJs)

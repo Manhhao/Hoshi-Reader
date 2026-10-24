@@ -406,9 +406,10 @@ final class SyncStorage {
         try saveChanges()
     }
     
-    func applyShelves(_ shelves: [String: Timestamped<Int?>]) throws {
-        if shelves != BookStorage.loadShelfList() {
-            try BookStorage.saveShelfList(shelves)
+    func applyShelves(_ shelves: SyncShelves) throws {
+        if shelves != SyncShelves.local {
+            try BookStorage.saveShelfList(shelves.shelves)
+            try BookStorage.saveShelfOrders(shelves.orders)
             NotificationCenter.default.post(name: Self.booksChangedNotification, object: nil)
         }
     }

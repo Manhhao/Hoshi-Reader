@@ -29,6 +29,16 @@ struct WebViewState: Hashable, Codable {
     var size: CGSize
     var topInset: CGFloat
     var bottomInset: CGFloat
+    var foldWidth: CGFloat
+    
+    var content: WebViewState {
+        var layout = self
+        layout.size = .zero
+        layout.topInset = 0
+        layout.bottomInset = 0
+        layout.foldWidth = 0
+        return layout
+    }
 }
 
 struct ReaderLoader: View {
@@ -90,7 +100,11 @@ struct ReaderView: View {
     private let webViewPadding: CGFloat = 4
     
     private var readerTopInset: CGFloat {
-        (viewModel.topSafeArea > 0 ? viewModel.topSafeArea : viewModel.bottomSafeArea) + webViewPadding
+        (viewModel.topSafeArea > 0 ? viewModel.topSafeArea : viewModel.bottomSafeArea) + webViewPadding + progressRow
+    }
+    
+    private var progressRow: CGFloat {
+        userConfig.readerAlwaysShowProgress && userConfig.readerShowProgressTop && viewModel.foldWidth == 0 && viewModel.topSafeArea > 0 && UIDevice.current.userInterfaceIdiom != .pad ? 16 : 0
     }
     
     private var readerBottomInset: CGFloat {
@@ -210,7 +224,21 @@ struct ReaderView: View {
             .frame(height: readerTopInset)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
-                focusControls
+                if !controlsAtBottom {
+                    GeometryReader { geometry in
+                        focusControls
+                            .padding(.horizontal, max(foldedPhone ? spreadInset(geometry.size.width) : 15, cornerInset(readerTopInset - progressRow - controlGap - 20)))
+                            .padding(.bottom, controlGap + progressRow)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
+            }
+            .overlay(alignment: viewModel.progressX == nil ? .top : .topLeading) {
+                if showsProgress && userConfig.readerShowProgressTop {
+                    progressLabel
+                        .frame(height: progressRow > 0 ? nil : readerTopInset)
+                        .padding(.top, progressRow > 0 ? viewModel.topSafeArea : 3)
+                }
             }
     }
     
@@ -221,19 +249,86 @@ struct ReaderView: View {
             .onTapGesture {
                 handleTapOutside(clearSelection: true)
             }
-            .overlay(alignment: .center) {
-                if userConfig.readerAlwaysShowProgress && !viewModel.progressString.isEmpty {
-                    VStack {
-                        Text(viewModel.progressString)
-                            .font(.caption)
-                            .monospacedDigit()
-                            .tracking(-0.4)
+            .overlay(alignment: .bottom) {
+                if controlsAtBottom {
+                    GeometryReader { geometry in
+                        focusControls
+                            .padding(.horizontal, max(spreadInset(geometry.size.width), cornerInset(readerTopInset - controlGap - 20)))
+                            .padding(.top, controlGap)
+                            .frame(height: readerTopInset, alignment: .top)
                     }
-                    .foregroundStyle(userConfig.theme == .custom ? AnyShapeStyle(userConfig.customInfoColor) : AnyShapeStyle(.secondary))
-                    .offset(y: -3)
-                    .allowsHitTesting(false)
+                    .frame(height: readerTopInset)
                 }
             }
+            .overlay(alignment: viewModel.progressX == nil ? .center : .leading) {
+                if showsProgress && !userConfig.readerShowProgressTop {
+                    progressLabel
+                        .offset(y: -3)
+                }
+            }
+    }
+    
+    private var showsProgress: Bool {
+        userConfig.readerAlwaysShowProgress && viewModel.focusMode && viewModel.spreadProgress == nil && !viewModel.progressString.isEmpty
+    }
+    
+    private var progressLabel: some View {
+        Text(viewModel.progressString)
+            .font(.caption)
+            .monospacedDigit()
+            .tracking(-0.4)
+            .foregroundStyle(userConfig.theme == .custom ? AnyShapeStyle(userConfig.customInfoColor) : AnyShapeStyle(.secondary))
+            .fixedSize()
+            .frame(width: viewModel.progressX == nil ? nil : 0)
+            .offset(x: viewModel.progressX ?? 0)
+            .allowsHitTesting(false)
+    }
+    
+    private func cornerInset(_ edgeDistance: CGFloat) -> CGFloat {
+        let radius = viewModel.cornerRadius
+        guard edgeDistance < radius else {
+            return 0
+        }
+        return radius - (radius * radius - (radius - edgeDistance) * (radius - edgeDistance)).squareRoot()
+    }
+    
+    private var controlGap: CGFloat {
+        if UIDevice.current.userInterfaceIdiom == .pad || viewModel.topSafeArea > 0 {
+            return 12
+        }
+        return viewModel.foldWidth > 0 ? 2 : 8
+    }
+    
+    private var foldedPhone: Bool {
+        viewModel.foldWidth > 0 && UIDevice.current.userInterfaceIdiom != .pad
+    }
+    
+    private var controlsAtBottom: Bool {
+        viewModel.spreadProgress != nil && userConfig.readerShowProgressTop
+    }
+    
+    private func spreadInset(_ width: CGFloat) -> CGFloat {
+        max(viewModel.foldWidth, width * CGFloat(userConfig.horizontalPadding) / 100) / 2 + 4
+    }
+    
+    private func spreadProgress(_ labels: [String]) -> some View {
+        GeometryReader { geometry in
+            let top = userConfig.readerShowProgressTop
+            HStack {
+                Text(labels[0])
+                Spacer()
+                Text(labels[1])
+            }
+            .padding(.horizontal, spreadInset(geometry.size.width))
+            .padding(.vertical, 6)
+            .frame(height: readerTopInset + geometry.size.height * CGFloat(userConfig.verticalPadding) / 200, alignment: top ? .bottom : .top)
+            .frame(maxHeight: .infinity, alignment: top ? .top : .bottom)
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .foregroundStyle(userConfig.theme == .custom ? AnyShapeStyle(userConfig.customInfoColor) : AnyShapeStyle(.secondary))
+        .opacity(viewModel.focusMode ? 1 : 0)
+        .allowsHitTesting(false)
     }
     
     private var focusControls: some View {
@@ -302,8 +397,6 @@ struct ReaderView: View {
                 }
             }
         }
-        .padding(.horizontal, 15)
-        .padding(.bottom, 12)
         .opacity(viewModel.focusMode ? 1 : 0)
         .allowsHitTesting(viewModel.focusMode)
     }
@@ -408,6 +501,7 @@ struct ReaderView: View {
                             size: scrollViewSize,
                             topInset: readerTopInset,
                             bottomInset: readerBottomInset,
+                            foldWidth: 0,
                         ))
                         .frame(width: scrollViewSize.width, height: scrollViewSize.height)
                     } else {
@@ -431,6 +525,7 @@ struct ReaderView: View {
                             size: viewSize,
                             topInset: readerTopInset,
                             bottomInset: readerBottomInset,
+                            foldWidth: viewModel.foldWidth,
                         )
                         
                         ReaderWebView(
@@ -443,6 +538,7 @@ struct ReaderView: View {
                             viewSize: viewSize,
                             topInset: readerTopInset,
                             bottomInset: readerBottomInset,
+                            foldWidth: viewModel.foldWidth,
                             bridge: viewModel.bridge,
                             textColor: readerTextColor,
                             sasayakiTextColor: sasayakiTextColor,
@@ -489,7 +585,14 @@ struct ReaderView: View {
                             onPageCuesChanged: viewModel.sasayakiPlayer.handlePageChanged
                         )
                         .id(layout)
+                        .onChange(of: layout) {
+                            viewModel.resetCurrentPage()
+                        }
                         .frame(width: viewSize.width, height: viewSize.height)
+                    }
+                    
+                    if let labels = viewModel.spreadProgress {
+                        spreadProgress(labels)
                     }
                     
                     ForEach($viewModel.popups) { $popup in
@@ -506,8 +609,10 @@ struct ReaderView: View {
                             isFullWidth: popup.isFullWidth,
                             topInset: readerTopInset,
                             bottomInset: readerBottomInset,
-                            leftInset: userConfig.sasayakiControlBarSide == .left ? controlBarInset : 0,
-                            rightInset: userConfig.sasayakiControlBarSide == .right ? controlBarInset : 0,
+                            leftInset: userConfig.sasayakiControlBarSide == .left && controlBarInset > 0 ? controlBarInset : -geometry.safeAreaInsets.leading,
+                            rightInset: userConfig.sasayakiControlBarSide == .right && controlBarInset > 0 ? controlBarInset : -geometry.safeAreaInsets.trailing,
+                            foldWidth: foldedPhone ? viewModel.foldWidth : 0,
+                            occlusions: viewModel.occlusions.map { $0.offsetBy(dx: -geometry.safeAreaInsets.leading, dy: 0) },
                             coverURL: viewModel.coverURL,
                             documentTitle: viewModel.document.title,
                             clearSelection: popup.clearSelection,
@@ -554,7 +659,13 @@ struct ReaderView: View {
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
             }
         }
-        .background(readerBackgroundColor.ignoresSafeArea())
+        .background {
+            readerBackgroundColor
+                .ignoresSafeArea()
+                .onTapGesture {
+                    handleTapOutside(clearSelection: true)
+                }
+        }
         .overlay(alignment: .top) { topInsetStrip }
         .overlay(alignment: .bottom) { bottomInsetStrip }
         .overlay {
@@ -642,6 +753,7 @@ struct ReaderView: View {
             viewModel.statisticsResetTime = resetTime
         }
         .onChange(of: userConfig.sasayakiAutoScroll) { _, _ in viewModel.sasayakiPlayer.updateIdleTimerDisabled() }
+        .onChange(of: userConfig.readerSpread) { readerViewController?.view.setNeedsLayout() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             let shouldResync = inactiveSince.map { Date.now.timeIntervalSince($0) >= 600 } ?? false
             inactiveSince = nil

@@ -207,6 +207,10 @@ nonisolated struct SyncShelves: Codable, Equatable, Sendable {
     var shelves: [String: Timestamped<Int?>]
     var orders: [String: Timestamped<[String]?>] = [:]
     
+    static var local: Self {
+        Self(shelves: BookStorage.loadShelfList(), orders: BookStorage.loadShelfOrders())
+    }
+    
     static func merge(_ first: Self, _ second: Self) -> Self {
         Self(shelves: Timestamped.merge(first.shelves, second.shelves), orders: Timestamped.merge(first.orders, second.orders))
     }

@@ -114,6 +114,10 @@ class ReaderViewModel {
     var imageURL: URL?
     var topSafeArea: CGFloat = 0
     var bottomSafeArea: CGFloat = 0
+    var foldWidth: CGFloat = 0
+    var occlusions: [CGRect] = []
+    var cornerRadius: CGFloat = 0
+    var progressX: CGFloat?
     var bookInfo: BookInfo
     private let chapterStarts: [Int]
     let bridge = WebViewBridge()
@@ -269,6 +273,10 @@ class ReaderViewModel {
         currentPage = (url, page)
     }
     
+    func resetCurrentPage() {
+        currentPage = nil
+    }
+    
     private var showPages: Bool {
         UserConfig.shared.readerProgressCount == .pages && !UserConfig.shared.continuousMode
     }
@@ -287,14 +295,26 @@ class ReaderViewModel {
         return (firstPage..<endPage).last { pageStarts[$0] <= character } ?? firstPage
     }
     
-    private var pageProgress: (page: Int, total: Int, chapterPage: Int, chapterTotal: Int)? {
+    private var currentPageIndex: Int? {
         guard !pageStarts.isEmpty else { return nil }
-        let page: Int
         if let currentPage, currentPage.url == currentSpineURL {
-            page = spineFirstPages[index] + currentPage.page
-        } else {
-            page = currentProgress == 0 ? spineFirstPages[index] : self.page(at: currentCharacter, spineIndex: index)
+            return spineFirstPages[index] + currentPage.page
         }
+        let page = currentProgress == 0 ? spineFirstPages[index] : self.page(at: currentCharacter, spineIndex: index)
+        return foldWidth > 0 ? page - (page - spineFirstPages[index]) % 2 : page
+    }
+    
+    var spreadProgress: [String]? {
+        let config = UserConfig.shared
+        guard foldWidth > 0, config.readerAlwaysShowProgress, !config.continuousMode, config.readerProgressCount != .off else { return nil }
+        guard let page = currentPageIndex else { return ["…", ""] }
+        let end = index + 1 < spineFirstPages.count ? spineFirstPages[index + 1] : pageStarts.count
+        let labels = [page, page + 1].map { $0 < end ? (showPages ? "\($0 + 1)" : "\(pageStarts[$0])") : "" }
+        return config.verticalWriting ? labels.reversed() : labels
+    }
+    
+    private var pageProgress: (page: Int, total: Int, chapterPage: Int, chapterTotal: Int)? {
+        guard let page = currentPageIndex else { return nil }
         let chapter = currentChapter
         let chapterFirstPage = pageStarts.firstIndex(of: chapter.start) ?? pageStarts.lastIndex { $0 < chapter.start } ?? 0
         let chapterLastPage = chapter.start + chapter.count == bookInfo.characterCount ? pageStarts.count - 1 : pageStarts.lastIndex { $0 < chapter.start + chapter.count } ?? chapterFirstPage
@@ -304,6 +324,10 @@ class ReaderViewModel {
     }
     
     var progressString: String {
+        progressLines.joined(separator: " ")
+    }
+    
+    var progressLines: [String] {
         let config = UserConfig.shared
         var lines: [String] = []
         let pages = pageProgress
@@ -321,7 +345,7 @@ class ReaderViewModel {
                 lines.append("(\(line))")
             }
         }
-        return lines.joined(separator: config.readerAlwaysShowProgress || config.readerShowProgressTop ? " " : "\n")
+        return lines
     }
     
     private func progressLine(current: Int, total: Int, pages: (current: Int, total: Int)?) -> String {

@@ -15,6 +15,7 @@ import EPUBKit
 class BookshelfViewModel {
     var books: [BookMetadata] = []
     var shelves: [BookShelf] = []
+    var shelfOrders: [String: [String]] = [:]
     private(set) var isLoaded = false
     var googleDriveBooks: [BookMetadata] = []
     var isImporting: Bool = false
@@ -71,6 +72,7 @@ class BookshelfViewModel {
             .compactMap { name, shelf in shelf.value.map { (name: name, position: $0) } }
             .sorted { ($0.position, $0.name) < ($1.position, $1.name) }
             .map { shelf in BookShelf(name: shelf.name, bookIds: books.filter { $0.shelves?[shelf.name]?.value == true }.map(\.id)) }
+        shelfOrders = BookStorage.loadShelfOrders().compactMapValues(\.value)
     }
     
     func updateShelfList(_ update: (inout [String: Timestamped<Int?>]) -> Void) {
@@ -116,7 +118,18 @@ class BookshelfViewModel {
         for id in shelves.first(where: { $0.name == name })!.bookIds {
             updateMemberships([name: false], bookId: id)
         }
+        if shelfOrders[name] != nil {
+            setShelfOrder(nil, name: name)
+        }
         updateShelfList { $0[name] = Timestamped(modified: Date.now.milliseconds, value: nil) }
+    }
+    
+    func setShelfOrder(_ order: [String]?, name: String) {
+        var orders = BookStorage.loadShelfOrders()
+        orders[name] = Timestamped(modified: Date.now.milliseconds, value: order)
+        try? BookStorage.saveShelfOrders(orders)
+        try? SyncStorage.shared.handleShelvesChange()
+        loadShelves()
     }
     
     func moveShelves(from source: IndexSet, to destination: Int) {
@@ -152,7 +165,7 @@ class BookshelfViewModel {
         }
     }
     
-    func shelfSections(sortedBy: SortOption, showReading: Bool = false) -> [ShelfSection] {
+    func shelfSections(sortedBy: SortOption, reversed: Bool, showReading: Bool = false) -> [ShelfSection] {
         var sections: [ShelfSection] = []
         
         if showReading {
@@ -163,7 +176,7 @@ class BookshelfViewModel {
             if !reading.isEmpty {
                 sections.append(ShelfSection(
                     shelf: BookShelf(name: "Reading", bookIds: []),
-                    books: sortBooks(reading, by: sortedBy),
+                    books: sortBooks(reading, by: sortedBy, reversed: reversed),
                     isReading: true
                 ))
             }
@@ -171,35 +184,42 @@ class BookshelfViewModel {
         
         for shelf in shelves {
             let shelvedBooks = books.filter { shelf.bookIds.contains($0.id) }
-            sections.append(ShelfSection(shelf: shelf, books: sortBooks(shelvedBooks, by: sortedBy)))
+            sections.append(ShelfSection(shelf: shelf, books: sortBooks(shelvedBooks, by: sortedBy, reversed: reversed, order: shelfOrders[shelf.name])))
         }
         
         if !googleDriveBooks.isEmpty {
             sections.append(ShelfSection(
                 shelf: BookShelf(name: "Google Drive", bookIds: []),
-                books: sortBooks(googleDriveBooks, by: sortedBy),
+                books: sortBooks(googleDriveBooks, by: sortedBy, reversed: reversed),
                 isGoogleDrive: true
             ))
         }
         
         let shelvedIds = Set(shelves.flatMap { $0.bookIds })
         let unshelved = books.filter { !shelvedIds.contains($0.id) }
-        sections.append(ShelfSection(shelf: nil, books: sortBooks(unshelved, by: sortedBy)))
+        sections.append(ShelfSection(shelf: nil, books: sortBooks(unshelved, by: sortedBy, reversed: reversed)))
         
         return sections
     }
     
-    func sortBooks(_ books: [BookMetadata], by option: SortOption) -> [BookMetadata] {
-        switch option {
+    func sortBooks(_ books: [BookMetadata], by option: SortOption, reversed: Bool, order: [String]? = nil) -> [BookMetadata] {
+        var sorted = switch option {
         case .recent:
-            return books.sorted { $0.lastAccess > $1.lastAccess }
+            books.sorted { $0.lastAccess > $1.lastAccess }
         case .title:
-            return books.sorted { $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending }
+            books.sorted { $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending }
         }
-    }
-    
-    func sortedBooks(by option: SortOption) -> [BookMetadata] {
-        sortBooks(books, by: option)
+        
+        if reversed {
+            sorted.reverse()
+        }
+        
+        guard let order else {
+            return sorted
+        }
+        
+        let positions = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+        return sorted.sorted { positions[$0.folder, default: order.count] < positions[$1.folder, default: order.count] }
     }
     
     nonisolated private static func loadLibrary() throws -> (books: [BookMetadata], progress: [UUID: Double]) {

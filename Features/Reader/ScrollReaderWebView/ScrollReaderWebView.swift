@@ -66,11 +66,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        readerViewController?.setContentScrollView(webView.scrollView)
-        if #available(iOS 26.0, *) {
-            webView.scrollView.topEdgeEffect.style = .soft
-            webView.scrollView.bottomEdgeEffect.style = .soft
-        }
+        readerViewController?.setReaderScrollView(webView.scrollView)
         webView.scrollView.delegate = context.coordinator
         webView.scrollView.alwaysBounceVertical = !userConfig.verticalWriting
         webView.scrollView.alwaysBounceHorizontal = userConfig.verticalWriting

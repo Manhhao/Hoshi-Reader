@@ -19,7 +19,7 @@ struct GalleryView: View {
                     Button {
                         onSelect(url)
                     } label: {
-                        CoverImage(url: url, maxPixelSize: 1600) {
+                        CoverImage(url: url, maxPixelSize: 1600, cached: false) {
                             $0.resizable().scaledToFit()
                         } placeholder: {
                             RoundedRectangle(cornerRadius: 4)

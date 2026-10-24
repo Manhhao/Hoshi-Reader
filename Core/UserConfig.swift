@@ -99,6 +99,11 @@ enum CoverMode: String, CaseIterable, Codable {
     case hide = "Hide"
 }
 
+enum BookshelfLayout: String, CaseIterable, Codable {
+    case grid = "Grid"
+    case list = "List"
+}
+
 enum ProgressCount: String, CaseIterable, Codable {
     case off = "Off"
     case characters = "Characters"
@@ -113,12 +118,20 @@ class UserConfig {
         didSet { UserDefaults.standard.set(bookshelfSortOption.rawValue, forKey: "bookshelfSortOption") }
     }
     
+    var bookshelfSortReversed: Bool {
+        didSet { UserDefaults.standard.set(bookshelfSortReversed, forKey: "bookshelfSortReversed") }
+    }
+    
     var bookshelfShowReading: Bool {
         didSet { UserDefaults.standard.set(bookshelfShowReading, forKey: "bookshelfShowReading") }
     }
     
     var bookshelfCoverMode: CoverMode {
         didSet { UserDefaults.standard.set(bookshelfCoverMode.rawValue, forKey: "bookshelfCoverMode") }
+    }
+    
+    var bookshelfLayout: BookshelfLayout {
+        didSet { UserDefaults.standard.set(bookshelfLayout.rawValue, forKey: "bookshelfLayout") }
     }
     
     var autoUpdateDictionaries: Bool {
@@ -351,6 +364,10 @@ class UserConfig {
         didSet { UserDefaults.standard.set(readerShowProgressTop, forKey: "readerShowProgressTop") }
     }
     
+    var readerSpread: Bool {
+        didSet { UserDefaults.standard.set(readerSpread, forKey: "readerSpread") }
+    }
+    
     var readerShowStatisticsToggle: Bool {
         didSet { UserDefaults.standard.set(readerShowStatisticsToggle, forKey: "readerShowStatisticsToggle") }
     }
@@ -540,9 +557,12 @@ class UserConfig {
         
         self.bookshelfSortOption = defaults.string(forKey: "bookshelfSortOption")
             .flatMap(SortOption.init) ?? .recent
+        self.bookshelfSortReversed = defaults.object(forKey: "bookshelfSortReversed") as? Bool ?? false
         self.bookshelfShowReading = defaults.object(forKey: "bookshelfShowReading") as? Bool ?? false
         self.bookshelfCoverMode = defaults.string(forKey: "bookshelfCoverMode")
             .flatMap(CoverMode.init) ?? .show
+        self.bookshelfLayout = defaults.string(forKey: "bookshelfLayout")
+            .flatMap(BookshelfLayout.init) ?? .grid
         
         self.autoUpdateDictionaries = defaults.object(forKey: "autoUpdateDictionaries") as? Bool ?? true
         self.dictionaryUpdateInterval = defaults.string(forKey: "dictionaryUpdateInterval")
@@ -620,6 +640,7 @@ class UserConfig {
         self.readerShowPercentage = defaults.object(forKey: "readerShowPercentage") as? Bool ?? true
         self.readerAlwaysShowProgress = defaults.object(forKey: "readerAlwaysShowProgress") as? Bool ?? false
         self.readerShowProgressTop = defaults.object(forKey: "readerShowProgressTop") as? Bool ?? true
+        self.readerSpread = defaults.object(forKey: "readerSpread") as? Bool ?? false
         self.readerShowStatisticsToggle = defaults.object(forKey: "readerShowStatisticsToggle") as? Bool ?? false
         self.readerShowReadingSpeed = defaults.object(forKey: "readerShowReadingSpeed") as? Bool ?? false
         self.readerShowReadingTime = defaults.object(forKey: "readerShowReadingTime") as? Bool ?? false

@@ -20,16 +20,29 @@ struct PopupLayout {
     var bottomInset: CGFloat = 0
     var leftInset: CGFloat = 0
     var rightInset: CGFloat = 0
+    var foldWidth: CGFloat = 0
     
     private let popupPadding: CGFloat = 4
     private let screenBorderPadding: CGFloat = 6
     
+    private var usesLeftPage: Bool {
+        isFullWidth == (selectionRect.midX > screenSize.width / 2)
+    }
+    
+    private var pageLeftInset: CGFloat {
+        foldWidth > 0 && !usesLeftPage ? max(leftInset, (screenSize.width + foldWidth) / 2) : leftInset
+    }
+    
+    private var pageRightInset: CGFloat {
+        foldWidth > 0 && usesLeftPage ? max(rightInset, (screenSize.width + foldWidth) / 2) : rightInset
+    }
+    
     private var spaceLeft: CGFloat {
-        selectionRect.minX - popupPadding - leftInset
+        selectionRect.minX - popupPadding - pageLeftInset
     }
     
     private var spaceRight: CGFloat {
-        screenSize.width - selectionRect.maxX - popupPadding - rightInset
+        screenSize.width - selectionRect.maxX - popupPadding - pageRightInset
     }
     
     private var showOnRight: Bool {
@@ -50,17 +63,21 @@ struct PopupLayout {
     
     var width: CGFloat {
         if isFullWidth {
-            return screenSize.width - screenBorderPadding * 2 - leftInset - rightInset
+            return screenSize.width - screenBorderPadding * 2 - pageLeftInset - pageRightInset
         }
         
         if isVertical {
             return min(max(spaceLeft, spaceRight) - screenBorderPadding, maxWidth)
         }
         
-        return min(screenSize.width - screenBorderPadding * 2 - leftInset - rightInset, maxWidth)
+        return min(screenSize.width - screenBorderPadding * 2 - pageLeftInset - pageRightInset, maxWidth)
     }
     
     var height: CGFloat {
+        if isFullWidth && foldWidth > 0 {
+            return screenSize.height - topInset - bottomInset - screenBorderPadding * 2
+        }
+        
         if isVertical || isFullWidth {
             return maxHeight
         }
@@ -73,8 +90,8 @@ struct PopupLayout {
         var y: CGFloat
         
         if isFullWidth {
-            x = width / 2 + screenBorderPadding + leftInset
-            y = screenSize.height - height / 2 - screenBorderPadding
+            x = width / 2 + screenBorderPadding + pageLeftInset
+            y = foldWidth > 0 ? topInset + screenBorderPadding + height / 2 : screenSize.height - bottomInset - height / 2 - screenBorderPadding
         } else {
             if isVertical {
                 if showOnRight {
@@ -82,13 +99,13 @@ struct PopupLayout {
                 } else {
                     x = selectionRect.minX - popupPadding - (width / 2)
                 }
-                x = max(width / 2 + leftInset, min(x, screenSize.width - width / 2 - rightInset))
+                x = max(width / 2 + pageLeftInset, min(x, screenSize.width - width / 2 - pageRightInset))
                 
                 y = selectionRect.minY + (height / 2)
                 y = max(height / 2 + screenBorderPadding + topInset, min(y, screenSize.height - bottomInset - height / 2 - screenBorderPadding))
             } else {
                 x = selectionRect.minX + (width / 2)
-                x = max(width / 2 + screenBorderPadding + leftInset, min(x, screenSize.width - width / 2 - screenBorderPadding - rightInset))
+                x = max(width / 2 + screenBorderPadding + pageLeftInset, min(x, screenSize.width - width / 2 - screenBorderPadding - pageRightInset))
                 
                 if showBelow {
                     y = selectionRect.maxY + popupPadding + (height / 2)
@@ -99,6 +116,17 @@ struct PopupLayout {
             }
         }
         return CGPoint(x: x, y: y)
+    }
+    
+    func avoiding(_ occlusions: [CGRect]) -> PopupLayout {
+        let frame = CGRect(x: position.x - width / 2, y: position.y - height / 2, width: width, height: height)
+        guard occlusions.contains(where: frame.intersects) else {
+            return self
+        }
+        var layout = self
+        layout.leftInset = max(leftInset, 0)
+        layout.rightInset = max(rightInset, 0)
+        return layout
     }
 }
 
@@ -115,6 +143,8 @@ struct PopupView: View {
     var bottomInset: CGFloat = 0
     var leftInset: CGFloat = 0
     var rightInset: CGFloat = 0
+    var foldWidth: CGFloat = 0
+    var occlusions: [CGRect] = []
     let coverURL: URL?
     let documentTitle: String?
     var clearSelection: Bool
@@ -147,6 +177,8 @@ struct PopupView: View {
         bottomInset: CGFloat = 0,
         leftInset: CGFloat = 0,
         rightInset: CGFloat = 0,
+        foldWidth: CGFloat = 0,
+        occlusions: [CGRect] = [],
         coverURL: URL?,
         documentTitle: String?,
         clearSelection: Bool,
@@ -169,6 +201,8 @@ struct PopupView: View {
         self.bottomInset = bottomInset
         self.leftInset = leftInset
         self.rightInset = rightInset
+        self.foldWidth = foldWidth
+        self.occlusions = occlusions
         self.coverURL = coverURL
         self.documentTitle = documentTitle
         self.clearSelection = clearSelection
@@ -200,8 +234,9 @@ struct PopupView: View {
             topInset: topInset,
             bottomInset: bottomInset,
             leftInset: leftInset,
-            rightInset: rightInset
-        )
+            rightInset: rightInset,
+            foldWidth: foldWidth
+        ).avoiding(occlusions)
         
         guard result.width.isFinite,
               result.height.isFinite,

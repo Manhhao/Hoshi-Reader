@@ -15,6 +15,7 @@ nonisolated enum FileNames: Sendable {
     static let bookmark = "bookmark.json"
     static let bookinfo = "bookinfo.json"
     static let shelves = "shelves.json"
+    static let shelfOrders = "shelf_orders.json"
     static let statistics = "statistics.json"
     static let sasayakiMatch = "sasayaki_match.json"
     static let sasayakiPlayback = "sasayaki_playback.json"
@@ -226,6 +227,15 @@ nonisolated struct BookStorage {
     
     static func saveShelfList(_ shelves: [String: Timestamped<Int?>]) throws {
         try save(shelves, inside: getBooksDirectory(), as: FileNames.shelves)
+    }
+    
+    static func loadShelfOrders() -> [String: Timestamped<[String]?>] {
+        guard let booksDirectory = try? getBooksDirectory() else { return [:] }
+        return load([String: Timestamped<[String]?>].self, from: booksDirectory.appendingPathComponent(FileNames.shelfOrders)) ?? [:]
+    }
+    
+    static func saveShelfOrders(_ orders: [String: Timestamped<[String]?>]) throws {
+        try save(orders, inside: getBooksDirectory(), as: FileNames.shelfOrders)
     }
     
     static func loadAllBooks() throws -> [BookMetadata] {

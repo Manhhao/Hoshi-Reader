@@ -273,13 +273,14 @@ window.hoshiReader = {
     },
     
     notifyPageChanged() {
-        const page = Math.round(Math.abs(document.body.scrollLeft) / this.pageWidth);
+        const page = Math.round(Math.abs(document.body.scrollLeft) / this.pageWidth) * this.pages;
         window.webkit?.messageHandlers?.pageChanged?.postMessage(page);
     },
     
     calculatePageStarts() {
         const { vertical, pageSize, maxScroll } = this.getScrollContext();
-        const pageCount = Math.floor(maxScroll / pageSize) + 1;
+        const columnSize = pageSize / this.pages;
+        const pageCount = (Math.floor(maxScroll / pageSize) + 1) * this.pages;
         const starts = new Array(pageCount).fill(null);
         const walker = this.createWalker();
         const range = document.createRange();
@@ -299,7 +300,7 @@ window.hoshiReader = {
                     continue;
                 }
                 const position = vertical ? pageSize - rect.right : rect.left;
-                const page = Math.min(pageCount - 1, Math.max(0, Math.floor(position / pageSize)));
+                const page = Math.min(pageCount - 1, Math.max(0, Math.floor(position / columnSize)));
                 if (starts[page] === null) {
                     let low = 0;
                     let high = node.textContent.length;
@@ -309,7 +310,7 @@ window.hoshiReader = {
                         range.setEnd(node, mid + 1);
                         const charRect = this.getRect(range);
                         const charPosition = vertical ? pageSize - charRect.right : charRect.left;
-                        if (charPosition >= page * pageSize) {
+                        if (charPosition >= page * columnSize) {
                             high = mid;
                         } else {
                             low = mid + 1;
