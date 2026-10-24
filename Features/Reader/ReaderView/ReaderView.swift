@@ -459,6 +459,7 @@ struct ReaderView: View {
                             onScroll: {
                                 viewModel.closePopups()
                                 if !viewModel.focusMode {
+                                    viewModel.fadesBars = false
                                     withAnimation(.default.speed(2)) {
                                         viewModel.focusMode = true
                                     }
@@ -565,6 +566,7 @@ struct ReaderView: View {
                                 viewModel.clearForwardHistory()
                                 viewModel.closePopups()
                                 if !viewModel.focusMode {
+                                    viewModel.fadesBars = false
                                     withAnimation(.default.speed(2)) {
                                         viewModel.focusMode = true
                                     }

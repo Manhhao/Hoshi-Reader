@@ -388,7 +388,8 @@ final class ReaderViewController: UIViewController {
             setToolbarItems(items, animated: false)
         }
         
-        setBarsHidden(viewModel.focusMode || viewModel.imageURL != nil)
+        setBarsHidden(viewModel.focusMode || viewModel.imageURL != nil, fade: viewModel.fadesBars)
+        viewModel.fadesBars = true
     }
     
     private func applyTitle(_ title: String?, subtitle: String?, infoColor: UIColor?) {
@@ -417,14 +418,19 @@ final class ReaderViewController: UIViewController {
         navigationItem.titleView = title == nil && subtitle == nil ? nil : titleView
     }
     
-    private func setBarsHidden(_ hidden: Bool) {
+    private func setBarsHidden(_ hidden: Bool, fade: Bool) {
         guard let nav = navigationController, nav.isNavigationBarHidden != hidden else { return }
         if #available(iOS 26.0, *) {
-            UIView.transition(with: host.view, duration: 0.25, options: [.transitionCrossDissolve, .allowAnimatedContent, .beginFromCurrentState, .allowUserInteraction]) {
+            let update = {
                 self.contentScrollView(for: .top)?.topEdgeEffect.isHidden = hidden
                 self.contentScrollView(for: .bottom)?.bottomEdgeEffect.isHidden = hidden
                 nav.setNavigationBarHidden(hidden, animated: true)
                 nav.setToolbarHidden(hidden, animated: true)
+            }
+            if fade {
+                UIView.transition(with: host.view, duration: 0.25, options: [.transitionCrossDissolve, .allowAnimatedContent, .beginFromCurrentState, .allowUserInteraction], animations: update)
+            } else {
+                update()
             }
         } else {
             nav.setNavigationBarHidden(hidden, animated: true)

@@ -87,6 +87,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
         tap.delegate = context.coordinator
         tap.cancelsTouchesInView = false
         tap.delaysTouchesEnded = false
+        tap.require(toFail: webView.scrollView.panGestureRecognizer)
         webView.addGestureRecognizer(tap)
         
         context.coordinator.webView = webView
