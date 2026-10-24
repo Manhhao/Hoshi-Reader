@@ -1868,6 +1868,22 @@ function navigate(org, to) {
     to.push(snapshot());
     restore(org.pop());
 }
+
+window.resetPopup = function() {
+    backStack.length = 0;
+    forwardStack.length = 0;
+    window.lookupEntries = undefined;
+    audioUrls = {};
+    audioLists = {};
+    selectedDictionaries = {};
+    masonryObserver?.disconnect();
+    ['popup-two-column-layout', 'popup-compact-glossaries', 'popup-compact-pitch-accents', 'popup-custom-css'].forEach(id => document.getElementById(id)?.remove());
+    document.getElementById('entries-container').innerHTML = '';
+    window.hoshiSelection.clearSelection();
+    closeOverlay();
+    document.scrollingElement.scrollTop = 0;
+};
+
 window.navigateBack = () => navigate(backStack, forwardStack);
 window.navigateForward = () => navigate(forwardStack, backStack);
 

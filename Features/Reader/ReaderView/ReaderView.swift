@@ -781,6 +781,7 @@ struct ReaderView: View {
             viewModel.isPaused = true
         }
         .onAppear {
+            PopupWebViewPool.shared.activate()
             ReaderIntentBridge.shared.reader = viewModel
             readerViewController?.attach(viewModel) {
                 handleTapOutside(clearSelection: true)
@@ -792,6 +793,7 @@ struct ReaderView: View {
             }
         }
         .onDisappear {
+            PopupWebViewPool.shared.deactivate()
             viewModel.stopTracking()
             ReaderIntentBridge.shared.reader = nil
             readerViewController?.detach()

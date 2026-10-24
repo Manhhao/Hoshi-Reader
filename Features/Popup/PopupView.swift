@@ -344,7 +344,7 @@ struct PopupView: View {
             }
             
             PopupWebView(
-                content: content,
+                script: content,
                 position: CGPoint(x: layout.position.x - layout.width / 2, y: layout.position.y - layout.height / 2 + controlsHeight),
                 scale: CGFloat(userConfig.popupScale),
                 clearSelection: clearSelection,
@@ -528,7 +528,6 @@ struct PopupView: View {
             .flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
         
         let content = """
-        <script>
             window.collapseMode = "\(userConfig.collapseMode.rawValue)";
             window.expandFirstDictionary = \(userConfig.expandFirstDictionary);
             window.collapsedDictionaries = \(collapsedDictionaries);
@@ -553,8 +552,6 @@ struct PopupView: View {
             window.compactGlossariesAnki = \(AnkiManager.shared.compactGlossaries);
             window.customCSS = \(customCSS);
             window.swipeThreshold = \(userConfig.popupSwipeToDismiss ? userConfig.popupSwipeThreshold : 0);
-        </script>
-        <div id="entries-container"></div>
         """
         
         return (content, entries)
