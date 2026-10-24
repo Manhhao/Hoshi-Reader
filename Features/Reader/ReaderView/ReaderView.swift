@@ -73,6 +73,73 @@ struct ReaderLoader: View {
     }
 }
 
+private struct ReaderPopups: View {
+    @Environment(UserConfig.self) private var userConfig
+    @Bindable var viewModel: ReaderViewModel
+    let size: CGSize
+    let safeAreaInsets: EdgeInsets
+    let topInset: CGFloat
+    let bottomInset: CGFloat
+    let foldedPhone: Bool
+    
+    var body: some View {
+        ForEach($viewModel.popups) { $popup in
+            let popupId = popup.id
+            let controlBarInset: CGFloat = userConfig.enableSasayaki && userConfig.sasayakiShowControlBar && userConfig.sasayakiAlwaysShowControlBar && viewModel.sasayakiPlayer.hasAudio ? 54 : 0
+            PopupView(
+                isVisible: $popup.showPopup,
+                selectionData: popup.currentSelection,
+                content: popup.content,
+                lookupEntries: popup.lookupEntries,
+                dictionaryStyles: popup.dictionaryStyles,
+                screenSize: size,
+                isVertical: popup.isVertical,
+                isFullWidth: popup.isFullWidth,
+                topInset: topInset,
+                bottomInset: bottomInset,
+                leftInset: userConfig.sasayakiControlBarSide == .left && controlBarInset > 0 ? controlBarInset : -safeAreaInsets.leading,
+                rightInset: userConfig.sasayakiControlBarSide == .right && controlBarInset > 0 ? controlBarInset : -safeAreaInsets.trailing,
+                foldWidth: foldedPhone ? viewModel.foldWidth : 0,
+                occlusions: viewModel.occlusions.map { $0.offsetBy(dx: -safeAreaInsets.leading, dy: 0) },
+                coverURL: viewModel.coverURL,
+                documentTitle: viewModel.document.title,
+                clearSelection: popup.clearSelection,
+                onTextSelected: {
+                    if let index = viewModel.popups.firstIndex(where: { $0.id == popupId }) {
+                        viewModel.closeChildPopups(parent: index)
+                    }
+                    return viewModel.handleTextSelection($0, maxResults: userConfig.maxResults, scanLength: userConfig.scanLength, isVertical: false, isFullWidth: false, autoPause: userConfig.sasayakiAutoPause)
+                },
+                onTapOutside: {
+                    if let index = viewModel.popups.firstIndex(where: { $0.id == popupId }) {
+                        viewModel.closeChildPopups(parent: index)
+                    }
+                },
+                onSwipeDismiss: {
+                    guard let index = viewModel.popups.firstIndex(where: { $0.id == popupId }),
+                          viewModel.popups.indices.contains(index) else {
+                        return
+                    }
+                    if index == 0 {
+                        viewModel.clearSelection()
+                        viewModel.closePopups()
+                    } else if viewModel.popups.indices.contains(index - 1) {
+                        viewModel.popups[index - 1].clearSelection.toggle()
+                        viewModel.closeChildPopups(parent: index - 1)
+                    }
+                },
+                onPause: {
+                    viewModel.wasPaused = false
+                },
+                sasayakiCue: popup.sasayakiCue,
+                sasayakiPlayer: viewModel.sasayakiPlayer,
+                wasPaused: viewModel.wasPaused
+            )
+            .zIndex(Double(100 + (viewModel.popups.firstIndex(where: { $0.id == popupId }) ?? 0)))
+        }
+    }
+}
+
 private struct BookLoadFailedView: View {
     let onClose: () -> Void
     
@@ -597,60 +664,14 @@ struct ReaderView: View {
                         spreadProgress(labels)
                     }
                     
-                    ForEach($viewModel.popups) { $popup in
-                        let popupId = popup.id
-                        let controlBarInset: CGFloat = userConfig.enableSasayaki && userConfig.sasayakiShowControlBar && userConfig.sasayakiAlwaysShowControlBar && viewModel.sasayakiPlayer.hasAudio ? 54 : 0
-                        PopupView(
-                            isVisible: $popup.showPopup,
-                            selectionData: popup.currentSelection,
-                            content: popup.content,
-                            lookupEntries: popup.lookupEntries,
-                            dictionaryStyles: popup.dictionaryStyles,
-                            screenSize: geometry.size,
-                            isVertical: popup.isVertical,
-                            isFullWidth: popup.isFullWidth,
-                            topInset: readerTopInset,
-                            bottomInset: readerBottomInset,
-                            leftInset: userConfig.sasayakiControlBarSide == .left && controlBarInset > 0 ? controlBarInset : -geometry.safeAreaInsets.leading,
-                            rightInset: userConfig.sasayakiControlBarSide == .right && controlBarInset > 0 ? controlBarInset : -geometry.safeAreaInsets.trailing,
-                            foldWidth: foldedPhone ? viewModel.foldWidth : 0,
-                            occlusions: viewModel.occlusions.map { $0.offsetBy(dx: -geometry.safeAreaInsets.leading, dy: 0) },
-                            coverURL: viewModel.coverURL,
-                            documentTitle: viewModel.document.title,
-                            clearSelection: popup.clearSelection,
-                            onTextSelected: {
-                                if let index = viewModel.popups.firstIndex(where: { $0.id == popupId }) {
-                                    viewModel.closeChildPopups(parent: index)
-                                }
-                                return viewModel.handleTextSelection($0, maxResults: userConfig.maxResults, scanLength: userConfig.scanLength, isVertical: false, isFullWidth: false, autoPause: userConfig.sasayakiAutoPause)
-                            },
-                            onTapOutside: {
-                                if let index = viewModel.popups.firstIndex(where: { $0.id == popupId }) {
-                                    viewModel.closeChildPopups(parent: index)
-                                }
-                            },
-                            onSwipeDismiss: {
-                                guard let index = viewModel.popups.firstIndex(where: { $0.id == popupId }),
-                                      viewModel.popups.indices.contains(index) else {
-                                    return
-                                }
-                                if index == 0 {
-                                    viewModel.clearSelection()
-                                    viewModel.closePopups()
-                                } else if viewModel.popups.indices.contains(index - 1) {
-                                    viewModel.popups[index - 1].clearSelection.toggle()
-                                    viewModel.closeChildPopups(parent: index - 1)
-                                }
-                            },
-                            onPause: {
-                                viewModel.wasPaused = false
-                            },
-                            sasayakiCue: popup.sasayakiCue,
-                            sasayakiPlayer: viewModel.sasayakiPlayer,
-                            wasPaused: viewModel.wasPaused
-                        )
-                        .zIndex(Double(100 + (viewModel.popups.firstIndex(where: { $0.id == popupId }) ?? 0)))
-                    }
+                    ReaderPopups(
+                        viewModel: viewModel,
+                        size: geometry.size,
+                        safeAreaInsets: geometry.safeAreaInsets,
+                        topInset: readerTopInset,
+                        bottomInset: readerBottomInset,
+                        foldedPhone: foldedPhone
+                    )
                     
                     if viewModel.isLoading {
                         ProgressView()
