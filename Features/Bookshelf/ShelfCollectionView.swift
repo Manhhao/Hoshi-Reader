@@ -493,6 +493,12 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
                 self?.observe(shelf: id)
             }
         }
+        if sections.isEmpty {
+            if navigationController?.topViewController === self {
+                navigationController?.popViewController(animated: true)
+            }
+            return
+        }
         update(sections: sections, showTitle: false, isList: userConfig.bookshelfLayout == .list)
     }
     
