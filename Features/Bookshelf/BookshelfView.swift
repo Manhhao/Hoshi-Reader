@@ -16,12 +16,12 @@ struct BookshelfView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel = BookshelfViewModel()
     @State private var settingsRoute: SettingsRoute?
-    @State private var showShelfManagement = false
     @State private var selectedTab = 0
     @State private var focusDictionarySearch = false
     @State private var setInitialTab = false
     @State private var fold: ShelfFold?
     @State private var isShelfVisible = false
+    @State private var isSelecting = false
     @State private var dictionaryRoute = DictionaryRoute()
     @State private var sasayakiBook: BookMetadata?
     @State private var didLoadGDrive = false
@@ -60,10 +60,15 @@ struct BookshelfView: View {
                         onRefresh: userConfig.enableSync && GoogleDriveAuth.shared.isAuthenticated(for: userConfig.syncProvider) ? { await viewModel.loadGoogleDriveBooks() } : nil,
                         onSelect: openBook,
                         onMatch: { sasayakiBook = $0 },
-                        onManageShelves: { showShelfManagement = true }
+                        onSelectingChange: { selecting in
+                            withAnimation {
+                                isSelecting = selecting
+                            }
+                        }
                     )
                     .ignoresSafeArea()
                 }
+                .toolbar(isSelecting ? .hidden : .visible, for: .tabBar)
                 .onDisappear {
                     isShelfVisible = false
                 }
@@ -86,9 +91,6 @@ struct BookshelfView: View {
                     allowsMultipleSelection: true,
                     onCompletion: viewModel.importBooks
                 )
-                .sheet(isPresented: $showShelfManagement) {
-                    ShelfManagementView(viewModel: viewModel)
-                }
                 .sheet(item: $sasayakiBook) { book in
                     SasayakiMatchView(book: book, viewModel: viewModel)
                 }

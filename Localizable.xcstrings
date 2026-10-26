@@ -476,6 +476,7 @@
     },
     "Add Shelf" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1428,6 +1429,9 @@
     "Descending" : {
 
     },
+    "Deselect All" : {
+
+    },
     "Determines if statistics will be merged entry by entry or replaced completely on a sync." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
       "localizations" : {
@@ -2130,6 +2134,7 @@
     },
     "Manage Shelves" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2738,6 +2743,9 @@
         }
       }
     },
+    "Rename Shelf" : {
+
+    },
     "Replace" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2879,6 +2887,9 @@
       }
     },
     "Select" : {
+
+    },
+    "Select All" : {
 
     },
     "Selector" : {
@@ -3105,6 +3116,7 @@
     },
     "Shows books you've started but not finished." : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3417,6 +3429,9 @@
       }
     },
     "Text Speed" : {
+
+    },
+    "The books on this shelf won't be deleted." : {
 
     },
     "The upload expired and will start over." : {

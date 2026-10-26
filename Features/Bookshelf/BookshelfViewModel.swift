@@ -132,11 +132,30 @@ class BookshelfViewModel {
         loadShelves()
     }
     
-    func moveShelves(from source: IndexSet, to destination: Int) {
-        shelves.move(fromOffsets: source, toOffset: destination)
+    func renameShelf(name: String, to newName: String) {
+        let newName = newName.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        guard !newName.isEmpty, !shelves.contains(where: { $0.name == newName }) else { return }
+        let members = shelves.first { $0.name == name }!.bookIds
+        for book in books where members.contains(book.id) || book.shelves?[newName]?.value == true {
+            updateMemberships([name: false, newName: members.contains(book.id)], bookId: book.id)
+        }
+        if let order = shelfOrders[name] {
+            setShelfOrder(nil, name: name)
+            setShelfOrder(order, name: newName)
+        }
         updateShelfList { list in
-            for (index, shelf) in shelves.enumerated() {
-                list[shelf.name] = Timestamped(modified: Date.now.milliseconds, value: index)
+            let position = list[name]?.value
+            list[name] = Timestamped(modified: Date.now.milliseconds, value: nil)
+            list[newName] = Timestamped(modified: Date.now.milliseconds, value: position)
+        }
+    }
+    
+    func reorderShelves(_ names: [String]) {
+        var remaining = names[...]
+        let order = shelves.map { names.contains($0.name) ? remaining.removeFirst() : $0.name }
+        updateShelfList { list in
+            for (index, name) in order.enumerated() {
+                list[name] = Timestamped(modified: Date.now.milliseconds, value: index)
             }
         }
     }
@@ -147,8 +166,21 @@ class BookshelfViewModel {
     }
     
     func moveBooks(_ books: Set<BookMetadata>, to name: String?) {
+        let sources = shelfNames(containing: books)
         for book in books {
             moveBook(book.id, to: name)
+        }
+        deleteEmptyShelves(sources)
+    }
+    
+    private func shelfNames(containing books: Set<BookMetadata>) -> Set<String> {
+        let ids = Set(books.map(\.id))
+        return Set(shelves.filter { !ids.isDisjoint(with: $0.bookIds) }.map(\.name))
+    }
+    
+    private func deleteEmptyShelves(_ names: Set<String>) {
+        for shelf in shelves where names.contains(shelf.name) && shelf.bookIds.isEmpty {
+            deleteShelf(name: shelf.name)
         }
     }
     
@@ -267,11 +299,13 @@ class BookshelfViewModel {
             sasayakiTask?.cancel()
         }
         do {
+            let sources = shelfNames(containing: [book])
             let bookURL = try BookStorage.getBooksDirectory().appendingPathComponent(book.folder)
             try SyncStorage.shared.prepareBook(root: bookURL)
             try SyncStorage.shared.deleteBook(key: book.folder)
             books.removeAll { $0.id == book.id }
             loadShelves()
+            deleteEmptyShelves(sources)
         } catch {
             showError(message: error.localizedDescription)
         }

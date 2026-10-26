@@ -16,7 +16,7 @@ struct ShelfCollectionView: UIViewControllerRepresentable {
     var onRefresh: (() async -> Void)?
     var onSelect: (BookMetadata) -> Void
     var onMatch: (BookMetadata) -> Void
-    var onManageShelves: () -> Void
+    var onSelectingChange: (Bool) -> Void
     
     func makeUIViewController(context: Context) -> UINavigationController {
         let controller = ShelfCollectionViewController(viewModel: viewModel, userConfig: userConfig)
@@ -30,7 +30,7 @@ struct ShelfCollectionView: UIViewControllerRepresentable {
         let controller = navigation.viewControllers[0] as! ShelfCollectionViewController
         controller.onSelect = onSelect
         controller.onMatch = onMatch
-        controller.onManageShelves = onManageShelves
+        controller.onSelectingChange = onSelectingChange
         controller.onRefresh = onRefresh
         
         let foldChanged = controller.fold != fold
@@ -76,13 +76,18 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         var shelf: String? = nil
     }
     
+    private final class Selection {
+        var books = Set<BookMetadata>()
+    }
+    
     private let viewModel: BookshelfViewModel
     private let userConfig: UserConfig
     private let groupsShelves: Bool
+    private var selection = Selection()
     
     var onSelect: (BookMetadata) -> Void = { _ in }
     var onMatch: (BookMetadata) -> Void = { _ in }
-    var onManageShelves: () -> Void = {}
+    var onSelectingChange: (Bool) -> Void = { _ in }
     var onRefresh: (() async -> Void)? {
         didSet {
             updateRefreshControl()
@@ -103,7 +108,6 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     private var appliedQuery = ""
     private var showTitle = true
     private var isList = false
-    private var selectedBooks = Set<BookMetadata>()
     private var expanded: Set<String> = ["__reading__", "__shelves__"]
     private var width: CGFloat = 0
     private var safeInsets = UIEdgeInsets.zero
@@ -116,10 +120,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             setEditing(true, animated: true)
         }
         if groupsShelves {
-            let shelves = UIAction(title: String(localized: "Manage Shelves"), image: UIImage(systemName: "folder.badge.gearshape")) { [unowned self] _ in
-                onManageShelves()
-            }
-            completion([select] + sortActions() + [UIMenu(options: .displayInline, children: [shelves])])
+            completion([select] + sortActions() + [displayActions()])
         } else {
             let reset = UIAction(title: String(localized: "Reset Order"), image: UIImage(systemName: "arrow.counterclockwise"), attributes: viewModel.shelfOrders[title!] == nil ? .disabled : []) { [unowned self] _ in
                 confirm(String(localized: "Reset Order?"), message: String(localized: "This restores the default order on all devices."), actions: [
@@ -145,21 +146,26 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         return item
     }()
     private lazy var doneItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [unowned self] _ in
-        setEditing(false, animated: true)
+        endSelection(animated: true)
     })
     private lazy var moveItem = UIBarButtonItem(title: String(localized: "Move"), image: UIImage(systemName: "folder"), menu: UIMenu(children: [UIDeferredMenuElement.uncached { [unowned self] completion in
-        completion(moveActions(selectedBooks) { [unowned self] in
-            setEditing(false, animated: true)
+        completion(moveActions(selection.books) { [unowned self] in
+            endSelection(animated: true)
         })
     }]))
     private lazy var deleteItem = UIBarButtonItem(primaryAction: UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash")) { [unowned self] _ in
-        confirm(String(localized: "Delete \(selectedBooks.count) book(s)?"), actions: [
+        confirm(String(localized: "Delete \(selection.books.count) book(s)?"), actions: [
             UIAlertAction(title: String(localized: "Delete"), style: .destructive) { [unowned self] _ in
-                viewModel.deleteBooks(selectedBooks)
-                setEditing(false, animated: true)
+                viewModel.deleteBooks(selection.books)
+                endSelection(animated: true)
             }
         ])
     })
+    private lazy var selectAllItem = UIBarButtonItem()
+    
+    private var shelfBooks: Set<BookMetadata> {
+        Set(order.flatMap(\.books))
+    }
     
     init(viewModel: BookshelfViewModel, userConfig: UserConfig, groupsShelves: Bool = true) {
         self.viewModel = viewModel
@@ -208,24 +214,32 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             search.obscuresBackgroundDuringPresentation = false
             navigationItem.searchController = search
             collectionView.contentInset.top = 6
-        } else {
-            collectionView.dragDelegate = self
-            collectionView.dropDelegate = self
-            collectionView.dragInteractionEnabled = true
-            dataSource.reorderingHandlers.canReorderItem = { _ in true }
-            dataSource.reorderingHandlers.didReorder = { [unowned self] transaction in
+        }
+        
+        collectionView.dragDelegate = self
+        collectionView.dropDelegate = self
+        collectionView.dragInteractionEnabled = true
+        dataSource.reorderingHandlers.canReorderItem = { [unowned self] item in
+            !groupsShelves || item.shelf != nil
+        }
+        dataSource.reorderingHandlers.didReorder = { [unowned self] transaction in
+            if groupsShelves {
+                viewModel.reorderShelves(transaction.finalSnapshot.itemIdentifiers(inSection: "__shelves__").map { sections[$0.shelf!]!.shelf!.name })
+            } else {
                 viewModel.setShelfOrder(transaction.finalSnapshot.itemIdentifiers.map { books[$0.section]![$0.book]!.folder }, name: title!)
             }
         }
         
+        toolbarItems = [moveItem, .flexibleSpace(), deleteItem]
+        navigationItem.leftItemsSupplementBackButton = true
         updateNavigationItems(animated: false)
         updateRefreshControl()
     }
     
     override func setEditing(_ editing: Bool, animated: Bool) {
         super.setEditing(editing, animated: animated)
+        onSelectingChange(editing)
         updateNavigationItems(animated: animated)
-        selectedBooks = []
         if editing {
             expanded.remove("__gdrive__")
         }
@@ -235,11 +249,43 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         updateEditItems()
     }
     
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if isEditing {
+            applySnapshot(animated: false) { _ in true }
+            updateEditItems()
+        }
+    }
+    
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        if isEditing {
-            setEditing(false, animated: false)
+        let root = navigationController!.viewControllers[0]
+        if isMovingFromParent {
+            if isEditing && !root.isEditing {
+                root.setEditing(true, animated: animated)
+            }
+        } else if navigationController!.topViewController === self {
+            endSelection(animated: false)
         }
+    }
+    
+    private func endSelection(animated: Bool) {
+        selection.books = []
+        for controller in navigationController!.viewControllers where controller.isEditing {
+            controller.setEditing(false, animated: animated)
+        }
+    }
+    
+    private func toggleSelectAll() {
+        let books = shelfBooks
+        if books.isSubset(of: selection.books) {
+            selection.books.subtract(books)
+        } else {
+            selection.books.formUnion(books)
+        }
+        
+        applySnapshot(animated: false) { _ in true }
+        updateEditItems()
     }
     
     private func safeAreaInsetsDidChange() {
@@ -306,6 +352,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             applySnapshot(animated: !queryChanged, reconfigure: reconfigure)
         }
         updateVisibleHeaders()
+        updateEditItems()
     }
     
     func relayout() {
@@ -409,11 +456,16 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     
     private func open(_ section: ShelfSection) {
         let shelf = ShelfCollectionViewController(viewModel: viewModel, userConfig: userConfig, groupsShelves: false)
+        shelf.selection = selection
         shelf.onSelect = onSelect
         shelf.onMatch = onMatch
+        shelf.onSelectingChange = onSelectingChange
         shelf.title = section.shelf?.name
         shelf.fold = fold
         shelf.view.backgroundColor = .systemBackground
+        if isEditing {
+            shelf.setEditing(true, animated: false)
+        }
         
         shelf.preferredTransition = .zoom { [weak self] _ in
             guard let self, let item = dataSource.snapshot().itemIdentifiers.first(where: { $0.shelf == section.id }), let indexPath = dataSource.indexPath(for: item) else {
@@ -451,18 +503,23 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     private func updateNavigationItems(animated: Bool) {
         navigationItem.additionalOverflowItems = isEditing ? nil : overflowItems
         navigationItem.pinnedTrailingGroup = isEditing ? UIBarButtonItemGroup(barButtonItems: [doneItem], representativeItem: nil) : nil
+        navigationController?.setToolbarHidden(!isEditing, animated: animated)
         
         if groupsShelves {
-            navigationItem.setRightBarButtonItems(isEditing ? [deleteItem, moveItem] : [importItem], animated: animated)
+            navigationItem.setRightBarButtonItems(isEditing ? [] : [importItem], animated: animated)
         } else {
-            navigationItem.setHidesBackButton(isEditing, animated: animated)
-            navigationItem.setRightBarButtonItems(isEditing ? [deleteItem, moveItem] : [], animated: animated)
+            navigationItem.setLeftBarButtonItems(isEditing ? [selectAllItem] : [], animated: animated)
         }
     }
     
     private func updateEditItems() {
-        moveItem.isEnabled = !selectedBooks.isEmpty
-        deleteItem.isEnabled = !selectedBooks.isEmpty
+        moveItem.isEnabled = !selection.books.isEmpty
+        deleteItem.isEnabled = !selection.books.isEmpty
+        
+        let title = shelfBooks.isSubset(of: selection.books) ? String(localized: "Deselect All") : String(localized: "Select All")
+        selectAllItem.primaryAction = UIAction(title: title) { [unowned self] _ in
+            toggleSelectAll()
+        }
     }
     
     private func sortActions() -> [UIMenuElement] {
@@ -491,6 +548,24 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             UIMenu(options: .displayInline, children: layouts),
             UIMenu(options: .displayInline, children: sorting)
         ]
+    }
+    
+    private func displayActions() -> UIMenu {
+        let modes = [(CoverMode.show, String(localized: "Show")), (.blur, String(localized: "Blur")), (.hide, String(localized: "Hide"))]
+        let covers = modes.map { mode, title in
+            UIAction(title: title, state: userConfig.bookshelfCoverMode == mode ? .on : .off) { [unowned self] _ in
+                userConfig.bookshelfCoverMode = mode
+            }
+        }
+        
+        let reading = UIAction(title: String(localized: "Reading Shelf"), image: UIImage(systemName: "book"), state: userConfig.bookshelfShowReading ? .on : .off) { [unowned self] _ in
+            userConfig.bookshelfShowReading.toggle()
+        }
+        
+        return UIMenu(options: .displayInline, children: [
+            UIMenu(title: String(localized: "Covers"), subtitle: modes.first { $0.0 == userConfig.bookshelfCoverMode }!.1, image: UIImage(systemName: "photo"), options: .singleSelection, children: covers),
+            reading
+        ])
     }
     
     private func toggleExpanded(_ id: String) {
@@ -530,12 +605,11 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         if let id = item.shelf {
             let section = sections[id]!
             let userConfig = userConfig
-            let dimmed = isEditing
             cell.configurationUpdateHandler = { cell, state in
                 cell.contentConfiguration = UIHostingConfiguration {
                     ShelfStack(title: section.shelf!.name, books: section.books, compact: item.compact)
                         .compositingGroup()
-                        .opacity(dimmed ? 0.4 : state.isHighlighted ? 0.7 : 1)
+                        .opacity(state.isHighlighted ? 0.7 : 1)
                         .environment(userConfig)
                 }
                 .margins(.all, 0)
@@ -547,7 +621,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         let book = books[item.section]![item.book]!
         let viewModel = viewModel
         let userConfig = userConfig
-        let isSelected = selectedBooks.contains(book)
+        let isSelected = selection.books.contains(book)
         let isList = isList
         let opacity = section.isGoogleDrive && isEditing ? 0.4 : 1
         let isSelecting = isEditing && !section.isGoogleDrive
@@ -596,7 +670,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         let entry = entry(at: indexPath)
-        return !isEditing || !entry.section.isGoogleDrive && entry.item.shelf == nil
+        return !isEditing || !entry.section.isGoogleDrive
     }
     
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
@@ -609,7 +683,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         } else if entry.section.isGoogleDrive {
             viewModel.importGoogleDriveBook(entry.book, syncStats: userConfig.enableSync && userConfig.statisticsEnableSync, syncAudioBook: userConfig.enableSasayaki && userConfig.sasayakiEnableSync)
         } else if isEditing {
-            selectedBooks.formSymmetricDifference([entry.book])
+            selection.books.formSymmetricDifference([entry.book])
             var snapshot = dataSource.snapshot()
             snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { $0.shelf == nil && $0.book == entry.book.id })
             dataSource.apply(snapshot)
@@ -625,22 +699,32 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         }
         
         let entry = entry(at: indexPath)
-        guard !entry.item.compact, entry.item.shelf == nil else {
+        let cell = collectionView.cellForItem(at: indexPath)!
+        if entry.item.shelf != nil {
+            return UIContextMenuConfiguration(actionProvider: { [unowned self] _ in
+                shelfMenu(entry.section.shelf!.name, from: cell)
+            })
+        }
+        
+        guard !entry.item.compact else {
             return nil
         }
         
-        let cell = collectionView.cellForItem(at: indexPath)!
         return UIContextMenuConfiguration(actionProvider: { [unowned self] _ in
             entry.section.isGoogleDrive ? driveMenu(entry.book, from: cell) : bookMenu(entry.book, section: entry.section, from: cell)
         })
     }
     
     func collectionView(_ collectionView: UICollectionView, itemsForBeginning session: UIDragSession, at indexPath: IndexPath) -> [UIDragItem] {
-        [UIDragItem(itemProvider: NSItemProvider())]
+        groupsShelves && dataSource.itemIdentifier(for: indexPath)!.shelf == nil ? [] : [UIDragItem(itemProvider: NSItemProvider())]
     }
     
     func collectionView(_ collectionView: UICollectionView, dropSessionDidUpdate session: UIDropSession, withDestinationIndexPath destinationIndexPath: IndexPath?) -> UICollectionViewDropProposal {
-        UICollectionViewDropProposal(operation: .move, intent: .insertAtDestinationIndexPath)
+        if groupsShelves, let destinationIndexPath, dataSource.sectionIdentifier(for: destinationIndexPath.section) != "__shelves__" {
+            return UICollectionViewDropProposal(operation: .forbidden)
+        }
+        
+        return UICollectionViewDropProposal(operation: .move, intent: .insertAtDestinationIndexPath)
     }
     
     func collectionView(_ collectionView: UICollectionView, performDropWith coordinator: UICollectionViewDropCoordinator) {}
@@ -657,6 +741,24 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         return UIMenu(children: [delete])
     }
     
+    private func shelfMenu(_ name: String, from cell: UIView) -> UIMenu {
+        let rename = UIAction(title: String(localized: "Rename"), image: UIImage(systemName: "character.cursor.ibeam.ja")) { [unowned self] _ in
+            prompt(String(localized: "Rename Shelf"), placeholder: String(localized: "Shelf name"), text: name, action: String(localized: "Save")) { [unowned self] newName in
+                viewModel.renameShelf(name: name, to: newName)
+            }
+        }
+        
+        let delete = UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { [unowned self] _ in
+            confirm(String(localized: "Delete \"\(name)\"?"), message: String(localized: "The books on this shelf won't be deleted."), actions: [
+                UIAlertAction(title: String(localized: "Delete"), style: .destructive) { [unowned self] _ in
+                    viewModel.deleteShelf(name: name)
+                }
+            ], from: cell)
+        }
+        
+        return UIMenu(children: [rename, delete])
+    }
+    
     private func moveActions(_ books: Set<BookMetadata>, completion: @escaping () -> Void = {}) -> [UIMenuElement] {
         let unshelved = books.allSatisfy { book in !viewModel.shelves.contains { $0.bookIds.contains(book.id) } }
         let none = UIAction(title: String(localized: "None"), image: UIImage(systemName: "tray"), attributes: unshelved ? .disabled : []) { [unowned self] _ in
@@ -664,7 +766,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             completion()
         }
         
-        let shelves = viewModel.shelves.map { target in
+        let shelves = viewModel.shelves.filter { !$0.bookIds.isEmpty }.map { target in
             UIAction(title: target.name, image: UIImage(systemName: "folder"), attributes: books.allSatisfy { target.bookIds.contains($0.id) } ? .disabled : []) { [unowned self] _ in
                 viewModel.moveBooks(books, to: target.name)
                 completion()
