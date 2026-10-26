@@ -175,7 +175,7 @@ struct ReaderWebView: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "pageChanged")
         config.defaultWebpagePreferences.preferredContentMode = .mobile
         
-        let webView = HoshiWKWebView(frame: .zero, configuration: config)
+        let webView = HoshiWKWebView(frame: CGRect(origin: .zero, size: viewSize), configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
