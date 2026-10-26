@@ -673,6 +673,7 @@ struct ReaderView: View {
         .overlay {
             if userConfig.enableSasayaki && userConfig.sasayakiShowControlBar && viewModel.sasayakiPlayer.hasAudio {
                 SasayakiControlBar(player: viewModel.sasayakiPlayer, verticalWriting: userConfig.verticalWriting, left: userConfig.sasayakiControlBarSide == .left, expanded: userConfig.sasayakiAlwaysShowControlBar ? .constant(true) : $sasayakiControlsExpanded)
+                    .ignoresSafeArea(edges: .horizontal)
             }
         }
         .overlay {
