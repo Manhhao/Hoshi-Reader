@@ -163,7 +163,8 @@ class EPUBTableOfContentsParserImplementation: EPUBTableOfContentsParser {
             let a = li["a"]
             guard a.error == nil else { return nil }
             
-            let label = a.value ?? "Unknown"
+            let title = text(of: a)
+            let label = title.isEmpty ? "Unknown" : title
             let href = a.attributes["href"].map { resolve($0, relativeTo: baseDirectory) }
             
             let nestedOL = li["ol"]
@@ -176,6 +177,11 @@ class EPUBTableOfContentsParserImplementation: EPUBTableOfContentsParser {
                 subTable: children
             )
         }
+    }
+
+    private func text(of element: AEXMLElement) -> String {
+        guard element.name != "rt", element.name != "rp" else { return "" }
+        return (element.value ?? "") + element.children.map(text(of:)).joined()
     }
 
     private func resolve(_ href: String, relativeTo baseDirectory: String) -> String {

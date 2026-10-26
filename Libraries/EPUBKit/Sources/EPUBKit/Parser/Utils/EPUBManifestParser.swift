@@ -85,7 +85,8 @@ class EPUBManifestParserImplementation: EPUBManifestParser {
                     id: id, 
                     path: path, 
                     mediaType: mediaType ?? .unknown, 
-                    property: properties
+                    property: properties,
+                    fallback: item.attributes["fallback"]
                 )
             }
             .forEach { items[$0.id] = $0 } // Store each item in the dictionary using its ID as the key

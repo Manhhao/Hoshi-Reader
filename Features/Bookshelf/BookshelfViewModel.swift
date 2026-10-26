@@ -894,7 +894,7 @@ class BookshelfViewModel {
     nonisolated private static func findCoverInManifest(document: EPUBDocument) -> String? {
         // EPUB3
         // <item href="Images/embed0028_HD.jpg" properties="cover-image" id="embed0028_HD" media-type="image/jpeg"/>
-        if let coverItem = document.manifest.items.values.first(where: { $0.property?.contains("cover-image") == true }) {
+        if let coverItem = document.manifest.items.values.first(where: { $0.property?.contains("cover-image") == true && $0.mediaType != .svg }) {
             return coverItem.path
         }
         

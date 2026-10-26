@@ -66,7 +66,11 @@ class EPUBSpineParserImplementation: EPUBSpineParser {
         let items: [EPUBSpineItem] = xmlElement["itemref"].all?
             .compactMap { item in
                 // The idref attribute is required - it must reference a manifest item
-                guard let idref = item.attributes["idref"] else { return nil }
+                guard var idref = item.attributes["idref"] else { return nil }
+                    if let manifestItem = manifestItems.first(where: { $0.id == idref }), manifestItem.mediaType != .xHTML,
+                       let fallback = manifestItem.fallback, manifestItems.contains(where: { $0.id == fallback && $0.mediaType == .xHTML }) {
+                        idref = fallback
+                    }
                     // Extract optional id attribute (rarely used in practice)
                     let id = item.attributes["id"]
                     

@@ -52,4 +52,6 @@ public struct EPUBManifestItem {
     /// - "mathml": Indicates the resource contains MathML
     /// - "svg": Indicates the resource contains SVG
     public var property: String?
+    
+    public var fallback: String?
 }
