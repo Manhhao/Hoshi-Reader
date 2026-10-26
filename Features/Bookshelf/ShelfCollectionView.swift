@@ -426,7 +426,8 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             return
         }
         
-        let existing = Set(dataSource.snapshot().itemIdentifiers)
+        let current = dataSource.snapshot()
+        let existing = Set(current.itemIdentifiers)
         let contentWidth = width - safeInsets.left - safeInsets.right
         let compactCount = columns(compact: true, width: contentWidth).widths.count
         
@@ -449,7 +450,12 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             }, toSection: section.id)
         }
         
-        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { existing.contains($0) && reconfigure($0) })
+        let reconfigured = snapshot.itemIdentifiers.filter { existing.contains($0) && reconfigure($0) }
+        guard !reconfigured.isEmpty || snapshot.sectionIdentifiers != current.sectionIdentifiers || snapshot.itemIdentifiers != current.itemIdentifiers else {
+            return
+        }
+        
+        snapshot.reconfigureItems(reconfigured)
         
         dataSource.apply(snapshot, animatingDifferences: animated)
     }
