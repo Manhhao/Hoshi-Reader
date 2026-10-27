@@ -321,7 +321,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
             let textColorCss = """
             @media (prefers-color-scheme: light) { :root { --hoshi-text-color: #000; } }
             @media (prefers-color-scheme: dark) { :root { --hoshi-text-color: #fff; } }
-            html, body { color: var(--hoshi-text-color) !important; }
+            html, body { color: var(--hoshi-text-color) !important; background-color: transparent !important; }
             """
             
             let textColorOverrideJs: String = {
