@@ -773,6 +773,13 @@ class ReaderViewModel {
             return
         }
         
+        if StatisticsDay.date(Date(milliseconds: currentSession.startedAt), resetTime: statisticsResetTime) != StatisticsDay.date(now, resetTime: statisticsResetTime) {
+            saveStats()
+            sessionId = UUID().uuidString
+            currentSession = .starting(at: now)
+            loadSessions()
+        }
+        
         currentSession.track(characters: charDiff, time: timeDiff, until: now)
         
         lastTimestamp = now
