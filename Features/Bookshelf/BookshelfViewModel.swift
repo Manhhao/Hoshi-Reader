@@ -587,12 +587,13 @@ class BookshelfViewModel {
     func markRead(book: BookMetadata) {
         let directory = try! BookStorage.getBooksDirectory()
         let url = directory.appendingPathComponent(book.folder)
-        guard let bookInfo = BookStorage.loadBookInfo(root: url) else { return }
+        let bookInfo = BookStorage.loadBookInfo(root: url)
+        guard let characterCount = bookInfo?.characterCount ?? book.characterCount else { return }
         
         let bookmark = Bookmark(
-            chapterIndex: bookInfo.chapterInfo.values.compactMap(\.spineIndex).max() ?? 0,
+            chapterIndex: bookInfo?.chapterInfo.values.compactMap(\.spineIndex).max() ?? 0,
             progress: 1,
-            characterCount: bookInfo.characterCount,
+            characterCount: characterCount,
             lastModified: Date()
         )
         

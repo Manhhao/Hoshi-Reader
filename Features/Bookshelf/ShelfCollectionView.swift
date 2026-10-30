@@ -831,9 +831,9 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             })
         }
         
-        let hasBookInfo = FileManager.default.fileExists(atPath: try! BookStorage.getBooksDirectory().appendingPathComponent(book.folder).appendingPathComponent(FileNames.bookinfo).path)
+        let canMarkRead = (book.characterCount ?? 0) > 0 || FileManager.default.fileExists(atPath: try! BookStorage.getBooksDirectory().appendingPathComponent(book.folder).appendingPathComponent(FileNames.bookinfo).path)
         children.append(UIMenu(title: String(localized: "Mark"), image: UIImage(systemName: "checkmark"), children: [
-            UIAction(title: String(localized: "Read"), image: UIImage(systemName: "checkmark"), attributes: hasBookInfo ? [] : .disabled) { [unowned self] _ in
+            UIAction(title: String(localized: "Read"), image: UIImage(systemName: "checkmark"), attributes: canMarkRead ? [] : .disabled) { [unowned self] _ in
                 confirm(String(localized: "Mark \"\(book.displayTitle)\" as read?"), actions: [
                     UIAlertAction(title: String(localized: "Confirm"), style: .default) { [unowned self] _ in
                         viewModel.markRead(book: book)
