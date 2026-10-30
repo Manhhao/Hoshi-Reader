@@ -244,7 +244,13 @@ class SasayakiPlayer {
     }
     
     func handleRestoreCompleted(currentIndex: Int) {
-        guard hasMatch, chapterTransition else { return }
+        guard hasMatch else { return }
+        guard chapterTransition else {
+            if let currentCue, currentCue.chapterIndex == currentIndex {
+                bridge.send(.highlightSasayakiCue(id: currentCue.id, reveal: false))
+            }
+            return
+        }
         
         if let image = pendingImage, image.chapterIndex == currentIndex {
             chapterTransition = false
