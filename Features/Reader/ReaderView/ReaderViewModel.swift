@@ -66,18 +66,7 @@ class ReaderLoaderViewModel {
         
         let info = BookStorage.loadBookInfo(root: root)
         if info == nil {
-            let processed = BookProcessor.process(document: doc)
-            try? BookStorage.save(processed, inside: root, as: FileNames.bookinfo)
-            if let bookmark = BookStorage.loadBookmark(root: root) {
-                let position = processed.resolveCharacterPosition(bookmark.characterCount)
-                let resolved = Bookmark(
-                    chapterIndex: position?.spineIndex ?? 0,
-                    progress: position?.progress ?? 0,
-                    characterCount: bookmark.characterCount,
-                    lastModified: bookmark.lastModified
-                )
-                try? BookStorage.save(resolved, inside: root, as: FileNames.bookmark)
-            }
+            try? BookStorage.processBookInfo(document: doc, root: root)
         } else if info?.images == nil {
             let processed = BookProcessor.process(document: doc)
             try? BookStorage.save(processed, inside: root, as: FileNames.bookinfo)

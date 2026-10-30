@@ -869,21 +869,9 @@ class BookshelfViewModel {
             
             metadata.renamedTitle = existing?.renamedTitle
             metadata.shelves = existing?.shelves
-            let bookinfo = BookProcessor.process(document: document)
             
             try BookStorage.save(metadata, inside: bookFolder, as: FileNames.metadata)
-            try BookStorage.save(bookinfo, inside: bookFolder, as: FileNames.bookinfo)
-            
-            if let bookmark = BookStorage.loadBookmark(root: bookFolder) {
-                let position = bookinfo.resolveCharacterPosition(bookmark.characterCount)
-                let resolved = Bookmark(
-                    chapterIndex: position?.spineIndex ?? 0,
-                    progress: position?.progress ?? 0,
-                    characterCount: bookmark.characterCount,
-                    lastModified: bookmark.lastModified
-                )
-                try BookStorage.save(resolved, inside: bookFolder, as: FileNames.bookmark)
-            }
+            try BookStorage.processBookInfo(document: document, root: bookFolder)
         } catch {
             try? BookStorage.delete(at: localURL)
             try? BookStorage.delete(at: bookFolder)

@@ -407,6 +407,11 @@ extension GoogleDriveSyncManager {
         } else {
             try FileManager.default.moveItem(at: temporary, to: destination)
         }
+        if fileType == .epub {
+            await Task.detached {
+                try? BookStorage.processBookInfo(document: BookStorage.loadEpub(destination), root: root)
+            }.value
+        }
         let relative = "Books/" + (record.deleted ? "statistics_archive/" : "") + root.lastPathComponent + "/" + fileName
         try applyDownloadedFile(key: key, fileType: fileType, path: relative, reference: reference)
     }

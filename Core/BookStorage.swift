@@ -128,6 +128,22 @@ nonisolated struct BookStorage {
         load(BookInfo.self, from: root.appendingPathComponent(FileNames.bookinfo))
     }
     
+    static func processBookInfo(document: EPUBDocument, root: URL) throws {
+        let bookinfo = BookProcessor.process(document: document)
+        try save(bookinfo, inside: root, as: FileNames.bookinfo)
+        
+        if let bookmark = loadBookmark(root: root) {
+            let position = bookinfo.resolveCharacterPosition(bookmark.characterCount)
+            let resolved = Bookmark(
+                chapterIndex: position?.spineIndex ?? 0,
+                progress: position?.progress ?? 0,
+                characterCount: bookmark.characterCount,
+                lastModified: bookmark.lastModified
+            )
+            try save(resolved, inside: root, as: FileNames.bookmark)
+        }
+    }
+    
     nonisolated static func loadMetadata(root: URL) -> BookMetadata? {
         let url = root.appendingPathComponent(FileNames.metadata)
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)),
