@@ -110,6 +110,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     private var isList = false
     private var expanded: Set<String> = ["__reading__", "__shelves__"]
     private var width: CGFloat = 0
+    private var savedOffset: (width: CGFloat, offset: CGPoint)?
     private var safeInsets = UIEdgeInsets.zero
     
     private var collectionView: UICollectionView!
@@ -249,6 +250,32 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         updateEditItems()
     }
     
+    @available(iOS 26.0, *)
+    override func updateProperties() {
+        super.updateProperties()
+        if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified {
+            navigationItem.navigationBarMinimization.minimizationBehavior = .onScrollDown
+            navigationItem.navigationBarMinimization.restorationBehavior = .atScrollEdge
+            navigationItem.navigationBarMinimization.safeAreaAdjustment = .disabled
+        }
+    }
+    
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        if savedOffset == nil {
+            savedOffset = (collectionView.bounds.width, collectionView.contentOffset)
+        }
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            guard let self, let savedOffset, savedOffset.width == collectionView.bounds.width else {
+                return
+            }
+            
+            collectionView.layoutIfNeeded()
+            collectionView.contentOffset = savedOffset.offset
+            self.savedOffset = nil
+        }
+    }
+    
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if isEditing {
@@ -303,8 +330,18 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         super.viewDidLayoutSubviews()
         if collectionView.bounds.width != width {
             width = collectionView.bounds.width
+            collectionView.collectionViewLayout.invalidateLayout()
             applySnapshot(animated: false)
         }
+    }
+    
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        savedOffset = nil
+    }
+    
+    func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+        savedOffset = nil
+        return true
     }
     
     func update(sections: [ShelfSection], showTitle: Bool, isList: Bool) {
@@ -357,7 +394,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     
     func relayout() {
         collectionView.collectionViewLayout.invalidateLayout()
-        collectionView.layoutIfNeeded()
+        collectionView.performBatchUpdates(nil)
     }
     
     private func isShelf(_ section: ShelfSection) -> Bool {
@@ -397,15 +434,16 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             let columns = columns(compact: compact, list: list, width: environment.container.contentSize.width - safeInsets.left - safeInsets.right)
             let bleed: CGFloat = id == "__shelves__" ? 16 : 0
             
+            let height: CGFloat = list ? 80 : columns.widths[0] / 0.709 + (compact ? 0 : 60)
             let items = columns.widths.enumerated().map { index, width in
-                let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(width + bleed * 2), heightDimension: .estimated(50)))
+                let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(width + bleed * 2), heightDimension: .estimated(height)))
                 if index > 0 {
                     item.edgeSpacing = NSCollectionLayoutEdgeSpacing(leading: .fixed(columns.gaps[index - 1] - bleed * 2), top: nil, trailing: nil, bottom: nil)
                 }
                 return item
             }
             
-            let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(columns.widths.reduce(0, +) + columns.gaps.reduce(0, +) + bleed * 2), heightDimension: .estimated(50)), subitems: items)
+            let group = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(columns.widths.reduce(0, +) + columns.gaps.reduce(0, +) + bleed * 2), heightDimension: .estimated(height)), subitems: items)
             let section = NSCollectionLayoutSection(group: group)
             section.interGroupSpacing = list ? 0 : 12
             section.contentInsetsReference = .none
