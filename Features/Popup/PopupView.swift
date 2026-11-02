@@ -79,7 +79,7 @@ struct PopupLayout {
         }
         
         if isVertical || isFullWidth {
-            return maxHeight
+            return min(screenSize.height - topInset - bottomInset - screenBorderPadding * 2, maxHeight)
         }
         
         return min(max(spaceAbove, spaceBelow) - screenBorderPadding, maxHeight)
