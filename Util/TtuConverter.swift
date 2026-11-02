@@ -496,13 +496,13 @@ struct TtuConverter {
         let containerURL = document.directory
             .appendingPathComponent("META-INF")
             .appendingPathComponent("container.xml")
-        let container = try AEXMLDocument(xml: Data(contentsOf: containerURL))
+        let container = try AEXMLDocument(trimming: Data(contentsOf: containerURL))
         guard let opfPath = container.root["rootfiles"]["rootfile"].attributes["full-path"] else {
             return []
         }
         
         let opfURL = document.directory.appendingPathComponent(opfPath)
-        let opf = try AEXMLDocument(xml: Data(contentsOf: opfURL))
+        let opf = try AEXMLDocument(trimming: Data(contentsOf: opfURL))
         return opf.root["manifest"]["item"].all?
             .compactMap { item in
                 guard item.attributes["media-type"] == "text/css" else {
