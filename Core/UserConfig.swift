@@ -276,6 +276,10 @@ class UserConfig {
         didSet { UserDefaults.standard.set(continuousMode, forKey: "continuousMode") }
     }
     
+    var pageCurl: Bool {
+        didSet { UserDefaults.standard.set(pageCurl, forKey: "pageCurl") }
+    }
+    
     var paragraphMode: Bool {
         didSet { UserDefaults.standard.set(paragraphMode, forKey: "paragraphMode") }
     }
@@ -616,6 +620,7 @@ class UserConfig {
             .flatMap(FuriganaMode.init) ?? (defaults.bool(forKey: "readerHideFurigana") ? .hidden : .off)
         
         self.continuousMode = defaults.object(forKey: "continuousMode") as? Bool ?? false
+        self.pageCurl = defaults.object(forKey: "pageCurl") as? Bool ?? true
         self.paragraphMode = defaults.object(forKey: "paragraphMode") as? Bool ?? false
         self.maxSentencesPerPage = defaults.object(forKey: "maxSentencesPerPage") as? Int ?? 0
         self.splitDialogue = defaults.object(forKey: "splitDialogue") as? Bool ?? false

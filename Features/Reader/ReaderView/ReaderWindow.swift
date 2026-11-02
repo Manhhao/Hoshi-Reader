@@ -12,8 +12,12 @@ private struct DismissReaderKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
+struct WeakReaderViewController {
+    weak var value: ReaderViewController?
+}
+
 private struct ReaderViewControllerKey: EnvironmentKey {
-    @MainActor static let defaultValue: ReaderViewController? = nil
+    @MainActor static let defaultValue = WeakReaderViewController()
 }
 
 extension EnvironmentValues {
@@ -22,7 +26,7 @@ extension EnvironmentValues {
         set { self[DismissReaderKey.self] = newValue }
     }
     
-    var readerViewController: ReaderViewController? {
+    var readerViewController: WeakReaderViewController {
         get { self[ReaderViewControllerKey.self] }
         set { self[ReaderViewControllerKey.self] = newValue }
     }
@@ -43,7 +47,7 @@ final class ReaderWindow {
         host.rootView = AnyView(
             content()
                 .environment(\.dismissReader, dismiss)
-                .environment(\.readerViewController, container)
+                .environment(\.readerViewController, WeakReaderViewController(value: container))
         )
         
         let nav = UINavigationController(

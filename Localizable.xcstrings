@@ -1500,6 +1500,7 @@
     },
     "Display" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2510,6 +2511,16 @@
         }
       }
     },
+    "Page Turn Animation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻页动画"
+          }
+        }
+      }
+    },
     "Pages" : {
 
     },
@@ -2630,11 +2641,22 @@
     },
     "Progress" : {
       "comment" : "Context: Settings > Appearance. Controls for displaying overall book progress and current-chapter progress in the reader.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "阅读进度"
+          }
+        }
+      }
+    },
+    "Progress & Info" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进度与信息"
           }
         }
       }

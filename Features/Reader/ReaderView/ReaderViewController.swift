@@ -418,14 +418,14 @@ final class ReaderViewController: UIViewController {
         navigationItem.titleView = title == nil && subtitle == nil ? nil : titleView
     }
     
-    private func setBarsHidden(_ hidden: Bool, fade: Bool) {
+    func setBarsHidden(_ hidden: Bool, fade: Bool, animated: Bool = true) {
         guard let nav = navigationController, nav.isNavigationBarHidden != hidden else { return }
         if #available(iOS 26.0, *) {
             let update = {
                 self.contentScrollView(for: .top)?.topEdgeEffect.isHidden = hidden
                 self.contentScrollView(for: .bottom)?.bottomEdgeEffect.isHidden = hidden
-                nav.setNavigationBarHidden(hidden, animated: true)
-                nav.setToolbarHidden(hidden, animated: true)
+                nav.setNavigationBarHidden(hidden, animated: animated)
+                nav.setToolbarHidden(hidden, animated: animated)
             }
             if fade {
                 UIView.transition(with: host.view, duration: 0.25, options: [.transitionCrossDissolve, .allowAnimatedContent, .beginFromCurrentState, .allowUserInteraction], animations: update)
@@ -433,10 +433,10 @@ final class ReaderViewController: UIViewController {
                 update()
             }
         } else {
-            nav.setNavigationBarHidden(hidden, animated: true)
-            nav.setToolbarHidden(hidden, animated: true)
+            nav.setNavigationBarHidden(hidden, animated: animated)
+            nav.setToolbarHidden(hidden, animated: animated)
         }
-        UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut]) {
+        UIView.animate(withDuration: animated ? 0.25 : 0, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut]) {
             self.infoLabel.alpha = hidden ? 0 : 1
         }
     }

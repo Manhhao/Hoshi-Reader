@@ -51,6 +51,13 @@ nonisolated struct BookInfo: Codable {
     let characterCount: Int
     let chapterInfo: [String: ChapterInfo]
     let images: [String]?
+    let imagePages: [String: ImagePage]?
+    
+    struct ImagePage: Codable {
+        let wide: Bool
+        let blank: Bool
+        let path: String
+    }
     
     struct ChapterInfo: Codable {
         let spineIndex: Int?

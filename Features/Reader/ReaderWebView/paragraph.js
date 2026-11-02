@@ -86,7 +86,7 @@ window.hoshiParagraph = {
     
     isOnPage(rect) {
         const reader = window.hoshiReader;
-        const position = reader.isVertical() ? reader.pageWidth - rect.right : rect.left;
+        const position = reader.pageOffset(rect, reader.isVertical());
         return position >= 0 && position < reader.pageWidth;
     },
     

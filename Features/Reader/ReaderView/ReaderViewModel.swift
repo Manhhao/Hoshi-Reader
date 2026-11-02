@@ -32,6 +32,18 @@ struct PopupItem: Identifiable {
     var sasayakiCue: SasayakiMatch?
 }
 
+struct OverlayState: Equatable {
+    var progressString: String
+    var progressX: CGFloat?
+    var backTarget: Int?
+    var forwardTarget: Int?
+    var isTracking: Bool
+    var isPlaying: Bool
+    var hasAudio: Bool
+    var focusMode: Bool
+    var spreadProgress: [String]?
+}
+
 private struct Position {
     var index: Int
     var progress: Double
@@ -68,7 +80,7 @@ class ReaderLoaderViewModel {
         let info = BookStorage.loadBookInfo(root: root)
         if info == nil {
             try? BookStorage.processBookInfo(document: doc, root: root)
-        } else if info?.images == nil {
+        } else if info?.imagePages == nil {
             let processed = BookProcessor.process(document: doc)
             try? BookStorage.save(processed, inside: root, as: FileNames.bookinfo)
         }
@@ -110,6 +122,9 @@ class ReaderViewModel {
     var cornerRadius: CGFloat = 0
     var progressX: CGFloat?
     var bookInfo: BookInfo
+    let secondSidePages: Set<URL>
+    let pairedImages: [URL: URL]
+    private let pairedSpines: Set<Int>
     private let chapterStarts: [Int]
     let bridge = WebViewBridge()
     
@@ -196,9 +211,19 @@ class ReaderViewModel {
             currentProgress = 0.0
         }
         
-        let info = BookStorage.loadBookInfo(root: rootURL) ?? BookInfo(characterCount: 0, chapterInfo: [:], images: nil)
+        let info = BookStorage.loadBookInfo(root: rootURL) ?? BookInfo(characterCount: 0, chapterInfo: [:], images: nil, imagePages: nil)
         bookInfo = info
         chapterStarts = Self.chapterStarts(document: document, bookInfo: info)
+        
+        let urls = spineURLs
+        let imagePages = Dictionary(uniqueKeysWithValues: (info.imagePages ?? [:]).map { (Int($0.key)!, $0.value) })
+        let secondSides = Self.secondSidePages(imagePages, count: urls.count)
+        let pairs = secondSides.filter { $0 > 0 && imagePages[$0 - 1]?.wide == false && !secondSides.contains($0 - 1) }
+        secondSidePages = Set(secondSides.map { urls[$0] })
+        pairedImages = Dictionary(uniqueKeysWithValues: pairs.map {
+            (urls[$0 - 1], document.contentDirectory.appendingPathComponent(imagePages[$0]!.path))
+        })
+        pairedSpines = pairs
         
         loadSessions()
         
@@ -226,27 +251,35 @@ class ReaderViewModel {
         highlights = BookStorage.loadHighlights(root: rootURL)
     }
     
-    private var currentChapter: (start: Int, count: Int) {
-        let spineEnd = spineRange?.end ?? 0
-        return chapterBounds(at: spineEnd > 0 ? min(currentCharacter, spineEnd - 1) : currentCharacter)
+    private func chapter(containing character: Int, spine: Int) -> (start: Int, count: Int) {
+        let spineEnd = spineRange(spine)?.end ?? 0
+        return chapterBounds(at: spineEnd > 0 ? min(character, spineEnd - 1) : character)
     }
     
     // "true" chapter range
     var currentChapterRange: (character: Int, total: Int, progress: Double) {
-        let range = currentChapter
-        let character = currentCharacter - range.start
-        let progress = range.count > 0 ? Double(character) / Double(range.count) : 0
-        return (character, range.count, progress)
+        chapterRange(containing: currentCharacter, spine: index)
+    }
+    
+    private func chapterRange(containing character: Int, spine: Int) -> (character: Int, total: Int, progress: Double) {
+        let range = chapter(containing: character, spine: spine)
+        let offset = character - range.start
+        let progress = range.count > 0 ? Double(offset) / Double(range.count) : 0
+        return (offset, range.count, progress)
     }
     
     var currentCharacter: Int {
-        guard document.spine.items.indices.contains(index),
-              let manifestItem = document.manifest.items[document.spine.items[index].idref],
+        character(at: currentProgress, spine: index)
+    }
+    
+    private func character(at progress: Double, spine: Int) -> Int {
+        guard document.spine.items.indices.contains(spine),
+              let manifestItem = document.manifest.items[document.spine.items[spine].idref],
               let chapterInfo = bookInfo.chapterInfo[manifestItem.path] else {
             return 0
         }
         
-        return chapterInfo.currentTotal + Int(Double(chapterInfo.chapterCount) * currentProgress)
+        return chapterInfo.currentTotal + Int(Double(chapterInfo.chapterCount) * progress)
     }
     
     func updatePages(_ starts: [[Int]]) {
@@ -270,6 +303,10 @@ class ReaderViewModel {
     
     private var showPages: Bool {
         UserConfig.shared.readerProgressCount == .pages && !UserConfig.shared.continuousMode
+    }
+    
+    var isPaginating: Bool {
+        showPages && pageStarts.isEmpty
     }
     
     func positionLabel(_ character: Int, spineIndex: Int? = nil) -> String {
@@ -296,17 +333,21 @@ class ReaderViewModel {
     }
     
     var spreadProgress: [String]? {
+        spreadProgress(page: currentPageIndex, spine: index)
+    }
+    
+    private func spreadProgress(page: Int?, spine: Int) -> [String]? {
         let config = UserConfig.shared
         guard foldWidth > 0, config.readerAlwaysShowProgress, !config.continuousMode, config.readerProgressCount != .off else { return nil }
-        guard let page = currentPageIndex else { return ["…", ""] }
-        let end = index + 1 < spineFirstPages.count ? spineFirstPages[index + 1] : pageStarts.count
+        guard let page else { return ["…", ""] }
+        let end = spine + 1 < spineFirstPages.count ? spineFirstPages[spine + 1] : pageStarts.count
         let labels = [page, page + 1].map { $0 < end ? (showPages ? "\($0 + 1)" : "\(pageStarts[$0])") : "" }
         return config.verticalWriting ? labels.reversed() : labels
     }
     
-    private var pageProgress: (page: Int, total: Int, chapterPage: Int, chapterTotal: Int)? {
-        guard let page = currentPageIndex else { return nil }
-        let chapter = currentChapter
+    private func pageProgress(page: Int?, character: Int, spine: Int) -> (page: Int, total: Int, chapterPage: Int, chapterTotal: Int)? {
+        guard let page else { return nil }
+        let chapter = chapter(containing: character, spine: spine)
         let chapterFirstPage = pageStarts.firstIndex(of: chapter.start) ?? pageStarts.lastIndex { $0 < chapter.start } ?? 0
         let chapterLastPage = chapter.start + chapter.count == bookInfo.characterCount ? pageStarts.count - 1 : pageStarts.lastIndex { $0 < chapter.start + chapter.count } ?? chapterFirstPage
         let chapterTotal = chapterLastPage - chapterFirstPage + 1
@@ -319,18 +360,50 @@ class ReaderViewModel {
     }
     
     var progressLines: [String] {
+        progressLines(character: currentCharacter, page: currentPageIndex, spine: index)
+    }
+    
+    var overlayState: OverlayState {
+        OverlayState(
+            progressString: progressString,
+            progressX: progressX,
+            backTarget: backTarget,
+            forwardTarget: forwardTarget,
+            isTracking: isTracking,
+            isPlaying: sasayakiPlayer.isPlaying || wasPaused,
+            hasAudio: sasayakiPlayer.hasAudio,
+            focusMode: focusMode,
+            spreadProgress: spreadProgress
+        )
+    }
+    
+    func overlayState(progress: Double, spinePage: Int, spine: Int) -> OverlayState {
+        var state = overlayState
+        let page = pageStarts.isEmpty ? nil : spineFirstPages[spine] + spinePage
+        state.progressString = progressLines(character: character(at: progress, spine: spine), page: page, spine: spine).joined(separator: " ")
+        state.spreadProgress = spreadProgress(page: page, spine: spine)
+        if backHistory.isEmpty {
+            state.forwardTarget = nil
+        }
+        if UserConfig.shared.statisticsAutostartMode != .off && !trackingStoppedManually {
+            state.isTracking = true
+        }
+        return state
+    }
+    
+    private func progressLines(character: Int, page: Int?, spine: Int) -> [String] {
         let config = UserConfig.shared
         var lines: [String] = []
-        let pages = pageProgress
+        let pages = pageProgress(page: page, character: character, spine: spine)
         if config.readerShowProgress {
-            let line = progressLine(current: currentCharacter, total: bookInfo.characterCount, pages: pages.map { ($0.page, $0.total) })
+            let line = progressLine(current: character, total: bookInfo.characterCount, pages: pages.map { ($0.page, $0.total) })
             if !line.isEmpty {
                 lines.append(line)
             }
         }
         
         if config.readerShowChapterProgress {
-            let chapter = currentChapterRange
+            let chapter = chapterRange(containing: character, spine: spine)
             let line = progressLine(current: chapter.character, total: chapter.total, pages: pages.map { ($0.chapterPage, $0.chapterTotal) })
             if !line.isEmpty {
                 lines.append("(\(line))")
@@ -400,9 +473,9 @@ class ReaderViewModel {
         spineURLs.indices.contains(index) ? spineURLs[index] : nil
     }
     
-    private var spineRange: (start: Int, end: Int)? {
-        guard document.spine.items.indices.contains(index),
-              let manifestItem = document.manifest.items[document.spine.items[index].idref],
+    private func spineRange(_ spine: Int) -> (start: Int, end: Int)? {
+        guard document.spine.items.indices.contains(spine),
+              let manifestItem = document.manifest.items[document.spine.items[spine].idref],
               let info = bookInfo.chapterInfo[manifestItem.path] else {
             return nil
         }
@@ -622,16 +695,30 @@ class ReaderViewModel {
         resetTrackingBaseline()
     }
     
+    private var skippedSpines: Set<Int> {
+        foldWidth > 0 ? pairedSpines : []
+    }
+    
+    func spine(after spine: Int) -> Int {
+        spine + (skippedSpines.contains(spine + 1) ? 2 : 1)
+    }
+    
+    func spine(before spine: Int) -> Int {
+        spine - (skippedSpines.contains(spine - 1) ? 2 : 1)
+    }
+    
     func nextSpine() -> Bool {
-        guard index < document.spine.items.count - 1 else { return false }
-        loadSpine(index: index + 1, progress: 0)
+        let next = spine(after: index)
+        guard next < document.spine.items.count else { return false }
+        loadSpine(index: next, progress: 0)
         flushStats()
         return true
     }
     
     func previousSpine() -> Bool {
-        guard index > 0 else { return false }
-        loadSpine(index: index - 1, progress: 1)
+        let previous = spine(before: index)
+        guard previous >= 0 else { return false }
+        loadSpine(index: previous, progress: 1)
         flushStats()
         return true
     }
@@ -818,7 +905,7 @@ class ReaderViewModel {
     }
     
     func addHighlight(_ color: HighlightColor, _ creation: HighlightData) {
-        guard let range = spineRange else { return }
+        guard let range = spineRange(index) else { return }
         let highlight = Highlight(
             id: creation.id,
             character: range.start + creation.start,
@@ -848,7 +935,7 @@ class ReaderViewModel {
         highlights.removeAll { $0.id == highlight.id }
         saveHighlights()
         syncHighlights()
-        if let range = spineRange,
+        if let range = spineRange(index),
            highlight.character >= range.start,
            highlight.character < range.end {
             bridge.send(.removeHighlight(highlight.id.uuidString))
@@ -915,8 +1002,8 @@ class ReaderViewModel {
         self.index = index
         persistBookmark(progress: progress)
         if let url = currentSpineURL {
-            let cues = sasayakiPlayer.hasMatch ? sasayakiPlayer.cues(for: index) : nil
-            let highlights = spineHighlights()
+            let cues = spineCues(index)
+            let highlights = spineHighlights(index)
             bridge.updateState(url: url, progress: progress, sasayakiCues: cues, highlights: highlights)
             bridge.send(.loadSpine(url: url, progress: progress, fragment: fragment, sasayakiCues: cues, highlights: highlights))
         }
@@ -924,8 +1011,8 @@ class ReaderViewModel {
     
     private func loadCurrentChapter() {
         if let url = currentSpineURL {
-            let cues = sasayakiPlayer.hasMatch ? sasayakiPlayer.cues(for: index) : nil
-            let highlights = spineHighlights()
+            let cues = spineCues(index)
+            let highlights = spineHighlights(index)
             bridge.updateState(url: url, progress: currentProgress, sasayakiCues: cues, highlights: highlights)
             bridge.send(.loadSpine(url: url, progress: currentProgress, fragment: nil, sasayakiCues: cues, highlights: highlights))
         }
@@ -1024,13 +1111,19 @@ class ReaderViewModel {
         applySessions(StatisticsStorage.load(folder: book.folder))
     }
     
-    private func spineHighlights() -> String? {
-        guard let range = spineRange else { return nil }
+    func spineCues(_ spine: Int) -> String? {
+        sasayakiPlayer.hasMatch ? sasayakiPlayer.cues(for: spine) : nil
+    }
+    
+    func spineHighlights(_ spine: Int) -> String? {
+        guard let range = spineRange(spine) else { return nil }
         let list = highlights.filter { $0.character >= range.start && $0.character < range.end }
         if list.isEmpty {
             return nil
         }
-        guard let data = try? JSONEncoder().encode(list),
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(list),
               let json = String(data: data, encoding: .utf8) else {
             return nil
         }
@@ -1043,7 +1136,7 @@ class ReaderViewModel {
     }
     
     private func syncHighlights() {
-        bridge.updateHighlights(spineHighlights())
+        bridge.updateHighlights(spineHighlights(index))
     }
     
     private func recordPosition() {
@@ -1073,5 +1166,31 @@ class ReaderViewModel {
         }
         walk(document.tableOfContents)
         return starts.sorted()
+    }
+    
+    private static func secondSidePages(_ imagePages: [Int: BookInfo.ImagePage], count: Int) -> Set<Int> {
+        let pageOne = spreadSides(imagePages, count: count, insideCover: false)
+        let insideCover = spreadSides(imagePages, count: count, insideCover: true)
+        return imagePages[1]?.blank == true || insideCover.emptySides < pageOne.emptySides ? insideCover.second : pageOne.second
+    }
+    
+    private static func spreadSides(_ imagePages: [Int: BookInfo.ImagePage], count: Int, insideCover: Bool) -> (second: Set<Int>, emptySides: Int) {
+        var pages: Set<Int> = []
+        var emptySides = 0
+        var second = true
+        for spine in 0..<count {
+            guard let wide = imagePages[spine]?.wide else { break }
+            if spine == 1 && insideCover {
+                second = false
+            }
+            if wide && second && spine > 0 {
+                emptySides += 1
+            }
+            if !wide && second {
+                pages.insert(spine)
+            }
+            second = spine == 0 || !wide && !second
+        }
+        return (pages, emptySides)
     }
 }
