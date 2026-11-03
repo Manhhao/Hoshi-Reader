@@ -97,6 +97,7 @@ struct DictionaryMedia: Decodable {
 enum Handlebars: String, CaseIterable {
     case expression = "{expression}"
     case reading = "{reading}"
+    case furigana = "{furigana}"
     case furiganaPlain = "{furigana-plain}"
     case audio = "{audio}"
     case glossary = "{glossary}"
@@ -138,6 +139,7 @@ enum Handlebars: String, CaseIterable {
     static let singleGlossaryPrefix = "{single-glossary-"
     
     static let advanced: Set<Handlebars> = [
+        .furigana,
         .glossaryBrief,
         .glossaryNoDictionary,
         .glossaryFirstBrief,

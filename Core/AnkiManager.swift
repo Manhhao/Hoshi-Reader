@@ -642,6 +642,8 @@ class AnkiManager {
                 return content["expression"] ?? ""
             case .reading:
                 return content["reading"] ?? ""
+            case .furigana:
+                return content["furigana"] ?? ""
             case .furiganaPlain:
                 return content["furiganaPlain"] ?? ""
             case .glossary:
