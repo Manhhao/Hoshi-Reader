@@ -836,6 +836,12 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     private func bookMenu(_ book: BookMetadata, section: ShelfSection, from cell: UIView) -> UIMenu {
         var children: [UIMenuElement] = []
         
+        if userConfig.enableSync && userConfig.syncProvider == .gdrive && book.epub == nil {
+            children.append(UIAction(title: String(localized: "Download"), image: UIImage(systemName: "arrow.down.circle")) { [unowned self] _ in
+                viewModel.queueDownloads([book])
+            })
+        }
+        
         if !section.isReading {
             children.append(UIMenu(title: String(localized: "Move"), image: UIImage(systemName: "folder"), children: moveActions([book])))
         }
@@ -855,15 +861,9 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
                     sync(book, direction: nil)
                 })
             }
-            
-            if userConfig.syncProvider == .gdrive && book.epub == nil {
-                children.append(UIAction(title: String(localized: "Download"), image: UIImage(systemName: "arrow.down.circle")) { [unowned self] _ in
-                    viewModel.queueDownloads([book])
-                })
-            }
         }
         
-        if userConfig.enableSasayaki {
+        if userConfig.enableSasayaki && book.epub != nil {
             children.append(UIAction(title: String(localized: "Match"), image: UIImage(systemName: "waveform.badge.magnifyingglass")) { [unowned self] _ in
                 onMatch(book)
             })
