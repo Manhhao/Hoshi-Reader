@@ -218,13 +218,20 @@ struct ReaderView: View {
     }
     
     private var sasayakiBackgroundColor: Color {
-        readerTheme == .dark ? userConfig.sasayakiDarkBackgroundColor : userConfig.sasayakiBackgroundColor
+        guard userConfig.sasayakiHighlightStyle == .background else { return .clear }
+        return readerTheme == .dark ? userConfig.sasayakiDarkBackgroundColor : userConfig.sasayakiBackgroundColor
+    }
+    
+    private var sasayakiUnderlineColor: Color {
+        guard userConfig.sasayakiHighlightStyle == .underline else { return .clear }
+        return readerTheme == .dark ? userConfig.sasayakiDarkUnderlineColor : userConfig.sasayakiUnderlineColor
     }
     
     private func updateSasayakiColors() {
         viewModel.bridge.send(.updateSasayakiColors(
             textHex: UIColor(sasayakiTextColor).hexString,
-            backgroundHex: UIColor(sasayakiBackgroundColor).hexString
+            backgroundHex: UIColor(sasayakiBackgroundColor).hexString,
+            underlineHex: UIColor(sasayakiUnderlineColor).hexString
         ))
     }
     
@@ -345,6 +352,7 @@ struct ReaderView: View {
                             textColor: readerTextColor,
                             sasayakiTextColor: sasayakiTextColor,
                             sasayakiBackgroundColor: sasayakiBackgroundColor,
+                            sasayakiUnderlineColor: sasayakiUnderlineColor,
                             onNextSpine: viewModel.nextSpine,
                             onPreviousSpine: viewModel.previousSpine,
                             onSaveBookmark: viewModel.saveBookmark,
@@ -463,6 +471,7 @@ struct ReaderView: View {
                             textColor: readerTextColor,
                             sasayakiTextColor: sasayakiTextColor,
                             sasayakiBackgroundColor: sasayakiBackgroundColor,
+                            sasayakiUnderlineColor: sasayakiUnderlineColor,
                             onNextSpine: viewModel.nextSpine,
                             onPreviousSpine: viewModel.previousSpine,
                             onSaveBookmark: viewModel.saveBookmark,
@@ -657,6 +666,8 @@ struct ReaderView: View {
         .onChange(of: readerTextColor) { _, hex in viewModel.bridge.send(.updateTextColor(hex)) }
         .onChange(of: sasayakiTextColor) { _, _ in updateSasayakiColors() }
         .onChange(of: sasayakiBackgroundColor) { _, _ in updateSasayakiColors() }
+        .onChange(of: sasayakiUnderlineColor) { _, _ in updateSasayakiColors() }
+        .onChange(of: userConfig.sasayakiUnderlineThickness) { _, thickness in viewModel.bridge.send(.updateSasayakiUnderlineThickness(thickness)) }
         .onChange(of: userConfig.statisticsResetTime) { _, resetTime in
             viewModel.statisticsResetTime = resetTime
         }

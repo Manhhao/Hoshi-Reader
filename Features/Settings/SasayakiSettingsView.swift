@@ -76,14 +76,47 @@ struct SasayakiSettingsView: View {
                     Text("Skip Controls will replace Next/Previous Cue controls as media controls.")
                 }
                 
+                Section {
+                    HStack {
+                        Text("Highlight Style")
+                        Spacer()
+                        Picker("", selection: $userConfig.sasayakiHighlightStyle) {
+                            Text("Background").tag(SasayakiHighlightStyle.background)
+                            Text("Underline").tag(SasayakiHighlightStyle.underline)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 200)
+                    }
+                    if userConfig.sasayakiHighlightStyle == .underline {
+                        VStack {
+                            HStack {
+                                Text("Thickness")
+                                Spacer()
+                                Text(String(format: "%gpx", userConfig.sasayakiUnderlineThickness))
+                                    .monospacedDigit()
+                                    .fontWeight(.semibold)
+                            }
+                            Slider(value: $userConfig.sasayakiUnderlineThickness, in: 0.5...2.5, step: 0.25)
+                        }
+                    }
+                }
+                
                 Section("Light Theme") {
                     ColorPicker("Text Color", selection: $userConfig.sasayakiTextColor)
-                    ColorPicker("Background Color", selection: $userConfig.sasayakiBackgroundColor)
+                    if userConfig.sasayakiHighlightStyle == .underline {
+                        ColorPicker("Underline Color", selection: $userConfig.sasayakiUnderlineColor)
+                    } else {
+                        ColorPicker("Background Color", selection: $userConfig.sasayakiBackgroundColor)
+                    }
                 }
                 
                 Section("Dark Theme") {
                     ColorPicker("Text Color", selection: $userConfig.sasayakiDarkTextColor)
-                    ColorPicker("Background Color", selection: $userConfig.sasayakiDarkBackgroundColor)
+                    if userConfig.sasayakiHighlightStyle == .underline {
+                        ColorPicker("Underline Color", selection: $userConfig.sasayakiDarkUnderlineColor)
+                    } else {
+                        ColorPicker("Background Color", selection: $userConfig.sasayakiDarkBackgroundColor)
+                    }
                 }
             }
         }

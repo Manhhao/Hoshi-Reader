@@ -93,6 +93,11 @@ enum SasayakiControlBarSide: String, CaseIterable, Codable {
     case right = "Right"
 }
 
+enum SasayakiHighlightStyle: String, CaseIterable, Codable {
+    case background = "Background"
+    case underline = "Underline"
+}
+
 enum CoverMode: String, CaseIterable, Codable {
     case show = "Show"
     case blur = "Blur"
@@ -536,6 +541,14 @@ class UserConfig {
         didSet { UserDefaults.standard.set(sasayakiControlBarSide.rawValue, forKey: "sasayakiControlBarSide") }
     }
     
+    var sasayakiHighlightStyle: SasayakiHighlightStyle {
+        didSet { UserDefaults.standard.set(sasayakiHighlightStyle.rawValue, forKey: "sasayakiHighlightStyle") }
+    }
+    
+    var sasayakiUnderlineThickness: Double {
+        didSet { UserDefaults.standard.set(sasayakiUnderlineThickness, forKey: "sasayakiUnderlineThickness") }
+    }
+    
     var sasayakiSkipControls: Bool {
         didSet { UserDefaults.standard.set(sasayakiSkipControls, forKey: "sasayakiSkipControls") }
     }
@@ -558,6 +571,14 @@ class UserConfig {
     
     var sasayakiDarkBackgroundColor: Color {
         didSet { Self.saveColor(sasayakiDarkBackgroundColor, key: "sasayakiDarkBackgroundColor") }
+    }
+    
+    var sasayakiUnderlineColor: Color {
+        didSet { Self.saveColor(sasayakiUnderlineColor, key: "sasayakiUnderlineColor") }
+    }
+    
+    var sasayakiDarkUnderlineColor: Color {
+        didSet { Self.saveColor(sasayakiDarkUnderlineColor, key: "sasayakiDarkUnderlineColor") }
     }
     
     init() {
@@ -705,12 +726,17 @@ class UserConfig {
         self.sasayakiAlwaysShowControlBar = defaults.object(forKey: "sasayakiAlwaysShowControlBar") as? Bool ?? false
         self.sasayakiControlBarSide = defaults.string(forKey: "sasayakiControlBarSide")
             .flatMap(SasayakiControlBarSide.init) ?? .right
+        self.sasayakiHighlightStyle = defaults.string(forKey: "sasayakiHighlightStyle")
+            .flatMap(SasayakiHighlightStyle.init) ?? .background
+        self.sasayakiUnderlineThickness = defaults.object(forKey: "sasayakiUnderlineThickness") as? Double ?? 1.25
         self.sasayakiSkipControls = defaults.object(forKey: "sasayakiSkipControls") as? Bool ?? false
         self.sasayakiEnableSync = defaults.object(forKey: "sasayakiEnableSync") as? Bool ?? false
         self.sasayakiTextColor = UserConfig.loadColor(key: "sasayakiTextColor") ?? Color(.sRGB, red: 0, green: 0, blue: 0)
         self.sasayakiBackgroundColor = UserConfig.loadColor(key: "sasayakiBackgroundColor") ?? Color(.sRGB, red: 0.53, green: 0.81, blue: 0.98, opacity: 0.4)
         self.sasayakiDarkTextColor = UserConfig.loadColor(key: "sasayakiDarkTextColor") ?? Color(.sRGB, red: 1, green: 1, blue: 1)
         self.sasayakiDarkBackgroundColor = UserConfig.loadColor(key: "sasayakiDarkBackgroundColor") ?? Color(.sRGB, red: 0.53, green: 0.81, blue: 0.98, opacity: 0.4)
+        self.sasayakiUnderlineColor = UserConfig.loadColor(key: "sasayakiUnderlineColor") ?? Color(.sRGB, red: 0, green: 0, blue: 0)
+        self.sasayakiDarkUnderlineColor = UserConfig.loadColor(key: "sasayakiDarkUnderlineColor") ?? Color(.sRGB, red: 1, green: 1, blue: 1)
     }
     
     private static func saveColor(_ color: Color, key: String) {

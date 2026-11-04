@@ -20,6 +20,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
     let textColor: String?
     let sasayakiTextColor: Color
     let sasayakiBackgroundColor: Color
+    let sasayakiUnderlineColor: Color
     var onNextSpine: () -> Bool
     var onPreviousSpine: () -> Bool
     var onSaveBookmark: (Double) -> Void
@@ -136,11 +137,14 @@ struct ScrollReaderWebView: UIViewRepresentable {
                     } else {
                         webView.evaluateJavaScript("document.documentElement.style.removeProperty('--hoshi-text-color')") { _, _ in }
                     }
-                case .updateSasayakiColors(let textHex, let backgroundHex):
+                case .updateSasayakiColors(let textHex, let backgroundHex, let underlineHex):
                     webView.evaluateJavaScript("""
                         document.documentElement.style.setProperty('--hoshi-sasayaki-text-color', '\(textHex)');
                         document.documentElement.style.setProperty('--hoshi-sasayaki-background-color', '\(backgroundHex)');
+                        document.documentElement.style.setProperty('--hoshi-sasayaki-underline-color', '\(underlineHex)');
                     """) { _, _ in }
+                case .updateSasayakiUnderlineThickness(let thickness):
+                    webView.evaluateJavaScript("document.documentElement.style.setProperty('--hoshi-sasayaki-underline-thickness', '\(thickness)px')") { _, _ in }
                 case .applySasayakiCues(let cues, let completion):
                     webView.evaluateJavaScript("window.hoshiReader.applySasayakiCues(\(cues))") { _, _ in completion?() }
                 case .highlightSasayakiCue(let id, let reveal):
@@ -420,6 +424,8 @@ struct ScrollReaderWebView: UIViewRepresentable {
             :root {
                 --hoshi-sasayaki-text-color: \(UIColor(parent.sasayakiTextColor).hexString);
                 --hoshi-sasayaki-background-color: \(UIColor(parent.sasayakiBackgroundColor).hexString);
+                --hoshi-sasayaki-underline-color: \(UIColor(parent.sasayakiUnderlineColor).hexString);
+                --hoshi-sasayaki-underline-thickness: \(parent.userConfig.sasayakiUnderlineThickness)px;
             }
             html, body {
                 margin: 0 !important;
@@ -489,6 +495,8 @@ struct ScrollReaderWebView: UIViewRepresentable {
             .hoshi-sasayaki-cue.hoshi-sasayaki-active {
                 color: var(--hoshi-sasayaki-text-color) !important;
                 background-color: var(--hoshi-sasayaki-background-color) !important;
+                text-decoration: underline var(--hoshi-sasayaki-underline-color) var(--hoshi-sasayaki-underline-thickness) !important;
+                text-underline-position: under right !important;
             }
             \(HighlightColor.css)
             \(paragraphSpacingCss)
