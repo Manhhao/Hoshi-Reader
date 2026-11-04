@@ -491,8 +491,8 @@ extension GoogleDriveSyncManager {
                 
                 for file in files where !file.isFolder && file.name != book.files[.cover]?.value {
                     let current = store.state.books[key]!
-                    let stale = file.name.hasSuffix(FileNames.sasayakiMatch) && file.name != current.files[.sasayaki]?.value
-                    if !current.deleted && !stale {
+                    let referenced = [current.files[.epub]?.value, current.files[.sasayaki]?.value].contains(file.name)
+                    if !current.deleted && referenced {
                         continue
                     }
                     if file.isRecent {

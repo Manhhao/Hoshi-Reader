@@ -168,6 +168,7 @@ final class SyncStorage {
             files: record.files
         )
         book.sessions = StatisticsStorage.load(root: root)
+        book.completed = metadata.completed
         
         if !record.deleted {
             if let bookmark = BookStorage.loadBookmark(root: root) {
@@ -214,8 +215,14 @@ final class SyncStorage {
         metadata.renamedTitle = metadata.title == book.metadata.value.title ? nil : book.metadata.value.title
         metadata.modified = book.metadata.modified
         metadata.characterCount = book.characterCount
+        metadata.completed = book.completed
         if !book.deleted {
             metadata.shelves = book.shelves
+            if let published = book.files[.epub], published.value == nil, (oldRecord?.sources[.epub] ?? .min) < published.modified, let epub = metadata.epub {
+                try BookStorage.delete(at: root.appendingPathComponent(epub))
+                try BookStorage.delete(at: root.appendingPathComponent(FileNames.sasayakiTranscript))
+                metadata.epub = nil
+            }
             if let bookmark = book.bookmark {
                 metadata.lastAccess = max(metadata.lastAccess, Date(milliseconds: bookmark.modified))
             }
@@ -331,8 +338,27 @@ final class SyncStorage {
             }
         }
         
+        state.books[book.folder]!.cleanup.insert(state.books[book.folder]!.generation)
         state.books[book.folder]!.pending = true
         try saveChanges()
+    }
+    
+    func handleEPUBRemoval(folder: String, coverChanged: Bool) throws {
+        try prepareBook(root: SyncStorage.resolveBookDirectory(folder: folder))
+        markFileChanged(key: folder, fileType: .epub)
+        if coverChanged {
+            markFileChanged(key: folder, fileType: .cover)
+        }
+        state.books[folder]!.cleanup.insert(state.books[folder]!.generation)
+        try saveChanges()
+    }
+    
+    func isEPUBRemoved(folder: String) -> Bool {
+        guard let record = state.books[folder] else { return false }
+        if let source = record.sources[.epub], source > record.files[.epub]?.modified ?? .min {
+            return true
+        }
+        return record.files[.epub].map { $0.value == nil } ?? false
     }
     
     func deleteLocalBook(key: String) throws {

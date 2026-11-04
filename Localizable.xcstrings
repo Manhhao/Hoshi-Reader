@@ -1059,6 +1059,15 @@
         }
       }
     },
+    "Completed" : {
+
+    },
+    "Completed Shelf" : {
+
+    },
+    "Completion Date" : {
+
+    },
     "Confirm" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
       "localizations" : {
@@ -1385,6 +1394,9 @@
         }
       }
     },
+    "Delete EPUB" : {
+
+    },
     "Delete Everywhere" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1651,6 +1663,12 @@
           }
         }
       }
+    },
+    "Frees %@ on this device and on Google Drive." : {
+
+    },
+    "Frees %@ on this device." : {
+
     },
     "Full-width" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -2160,6 +2178,7 @@
     },
     "Mark \"%@\" as read?" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2168,6 +2187,9 @@
           }
         }
       }
+    },
+    "Mark as Read" : {
+
     },
     "Mark Read" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
@@ -3456,6 +3478,9 @@
     "The books on this shelf won't be deleted." : {
 
     },
+    "The EPUB of this book was removed." : {
+
+    },
     "The upload expired and will start over." : {
 
     },
@@ -3640,6 +3665,9 @@
 
     },
     "Two-Page Spread" : {
+
+    },
+    "Unknown Date" : {
 
     },
     "Unread" : {

@@ -145,6 +145,7 @@ nonisolated struct SyncBook: Codable, Equatable, Sendable {
     var highlights: [String: Timestamped<SyncHighlight?>] = [:]
     var sessions: [String: Timestamped<ReadingSession?>] = [:]
     var shelves: [String: Timestamped<Bool>] = [:]
+    var completed: Timestamped<Int64?>?
     
     mutating func delete() {
         deleted = true
@@ -178,6 +179,7 @@ nonisolated struct SyncBook: Codable, Equatable, Sendable {
             result.audiobook = .newest(first.audiobook, second.audiobook)
             result.highlights = mergeRecords(first.highlights, second.highlights)
             result.shelves = Timestamped.merge(first.shelves, second.shelves)
+            result.completed = .newest(first.completed, second.completed)
             
             if first.deleted || second.deleted {
                 result.delete()

@@ -12,6 +12,7 @@ struct BookView: View {
     let book: BookMetadata
     let progress: Double
     var isSelected: Bool = false
+    var isRemoved: Bool = false
     var downloadProgress: Double? = nil
     
     var body: some View {
@@ -23,7 +24,7 @@ struct BookView: View {
             )
             
             VStack(alignment: .leading, spacing: 3) {
-                book.titleText
+                book.titleText(removed: isRemoved)
                     .font(.system(size: 16))
                     .lineLimit(downloadProgress == nil ? 2 : 1)
                     .contentTransition(.opacity)
@@ -45,6 +46,7 @@ struct BookRow: View {
     let progress: Double
     var isSelecting: Bool = false
     var isSelected: Bool = false
+    var isRemoved: Bool = false
     var downloadProgress: Double? = nil
     
     var body: some View {
@@ -54,7 +56,7 @@ struct BookRow: View {
             
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    book.titleText
+                    book.titleText(removed: isRemoved)
                         .font(.system(size: 16))
                         .lineLimit(2)
                     
@@ -327,8 +329,10 @@ nonisolated private struct PageBlockLayout: Layout {
 }
 
 private extension BookMetadata {
-    var titleText: Text {
-        if epub == nil {
+    func titleText(removed: Bool) -> Text {
+        if removed {
+            Text("\(Image(systemName: "archivebox")) \(displayTitle)")
+        } else if epub == nil {
             Text("\(Image(systemName: "icloud")) \(displayTitle)")
         } else {
             Text(displayTitle)

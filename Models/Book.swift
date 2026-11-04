@@ -27,7 +27,10 @@ nonisolated struct BookMetadata: Codable, Identifiable, Hashable {
     var modified: Int64?
     var characterCount: Int?
     var shelves: [String: Timestamped<Bool>]?
+    var completed: Timestamped<Int64?>?
     var displayTitle: String { renamedTitle ?? title }
+    var isCompleted: Bool { completed?.value != nil }
+    var completionDate: Date? { completed?.value.flatMap { $0 > 0 ? Date(milliseconds: $0) : nil } }
     
     init(id: UUID = UUID(), title: String, author: String? = nil, epub: String? = nil, cover: String?, folder: String, lastAccess: Date) {
         self.id = id

@@ -7,8 +7,6 @@
 //
 
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 
 struct StatisticsStorage {
     static var onSave: ((String, [String: Timestamped<ReadingSession?>]) -> Void)?
@@ -106,6 +104,7 @@ struct StatisticsStorage {
         )
         metadata.modified = book.modified
         metadata.characterCount = book.characterCount ?? BookStorage.loadBookInfo(root: root)?.characterCount
+        metadata.completed = book.completed
         try BookStorage.saveMetadata(metadata, inside: destination)
     }
     
@@ -117,6 +116,10 @@ struct StatisticsStorage {
         
         let sessions = SyncBook.mergeRecords(load(root: root), load(root: archived))
         try BookStorage.save(sessions, inside: root, as: FileNames.statistics)
+        if var metadata = BookStorage.loadMetadata(root: root), let completed = BookStorage.loadMetadata(root: archived)?.completed {
+            metadata.completed = .newest(metadata.completed, completed)
+            try BookStorage.saveMetadata(metadata, inside: root)
+        }
         try FileManager.default.removeItem(at: archived)
     }
     
@@ -140,28 +143,7 @@ struct StatisticsStorage {
         let destinationURL = directory.appendingPathComponent(statisticsCover)
         try? FileManager.default.removeItem(at: destinationURL)
         
-        guard let coverURL = book.coverURL,
-              let source = CGImageSourceCreateWithURL(coverURL as CFURL, nil) else {
-            return nil
-        }
-        
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 240
-        ]
-        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
-              let destination = CGImageDestinationCreateWithURL(
-                destinationURL as CFURL,
-                UTType.jpeg.identifier as CFString,
-                1,
-                nil
-              ) else {
-            return nil
-        }
-        
-        CGImageDestinationAddImage(destination, thumbnail, nil)
-        guard CGImageDestinationFinalize(destination) else {
+        guard let coverURL = book.coverURL, BookStorage.writeThumbnail(from: coverURL, to: destinationURL, maxPixelSize: 240) else {
             return nil
         }
         

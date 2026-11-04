@@ -126,6 +126,10 @@ class UserConfig {
         didSet { UserDefaults.standard.set(bookshelfShowReading, forKey: "bookshelfShowReading") }
     }
     
+    var bookshelfShowCompleted: Bool {
+        didSet { UserDefaults.standard.set(bookshelfShowCompleted, forKey: "bookshelfShowCompleted") }
+    }
+    
     var bookshelfCoverMode: CoverMode {
         didSet { UserDefaults.standard.set(bookshelfCoverMode.rawValue, forKey: "bookshelfCoverMode") }
     }
@@ -563,6 +567,7 @@ class UserConfig {
             .flatMap(SortOption.init) ?? .recent
         self.bookshelfSortReversed = defaults.object(forKey: "bookshelfSortReversed") as? Bool ?? false
         self.bookshelfShowReading = defaults.object(forKey: "bookshelfShowReading") as? Bool ?? false
+        self.bookshelfShowCompleted = defaults.object(forKey: "bookshelfShowCompleted") as? Bool ?? false
         self.bookshelfCoverMode = defaults.string(forKey: "bookshelfCoverMode")
             .flatMap(CoverMode.init) ?? .show
         self.bookshelfLayout = defaults.string(forKey: "bookshelfLayout")

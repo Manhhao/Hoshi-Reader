@@ -8,6 +8,8 @@
 
 import EPUBKit
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 import ZIPFoundation
 
 nonisolated enum FileNames: Sendable {
@@ -22,6 +24,7 @@ nonisolated enum FileNames: Sendable {
     static let sasayakiTranscript = "sasayaki_transcript.json"
     static let highlights = "highlights.json"
     static let pages = "pages.json"
+    static let archivedCover = "cover_archived.jpg"
 }
 
 nonisolated struct BookStorage {
@@ -142,6 +145,25 @@ nonisolated struct BookStorage {
             )
             try save(resolved, inside: root, as: FileNames.bookmark)
         }
+    }
+    
+    static func writeThumbnail(from source: URL, to destination: URL, maxPixelSize: Int) -> Bool {
+        guard let image = CGImageSourceCreateWithURL(source as CFURL, nil) else {
+            return false
+        }
+        
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(image, 0, options as CFDictionary),
+              let output = CGImageDestinationCreateWithURL(destination as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
+            return false
+        }
+        
+        CGImageDestinationAddImage(output, thumbnail, nil)
+        return CGImageDestinationFinalize(output)
     }
     
     nonisolated static func loadMetadata(root: URL) -> BookMetadata? {
