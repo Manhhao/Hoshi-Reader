@@ -10,50 +10,52 @@ import SwiftUI
 
 struct StatisticsEditView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var sessionEntries: [SessionEntry] = []
+    @Environment(UserConfig.self) private var userConfig
+    @State private var sessionDays: [SessionDay] = []
     @State private var selectedEntry: SessionEntry?
     @State private var showDeleteConfirmation = false
     let book: BookMetadata
     
     var body: some View {
         List {
-            Section("Sessions") {
-                ForEach(sessionEntries) { entry in
-                    Button {
-                        selectedEntry = entry
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(
-                                    entry.startedAt,
-                                    format: .dateTime.day().month(.abbreviated).year().hour().minute()
-                                )
+            ForEach(sessionDays) { day in
+                Section {
+                    ForEach(day.entries) { entry in
+                        Button {
+                            selectedEntry = entry
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.startedAt, format: .dateTime.hour().minute())
+                                        .font(.subheadline)
+                                    Text(entry.session.charactersRead.formatted(.number))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .monospacedDigit()
+                                }
+                                
+                                Spacer()
+                                
+                                Text(entry.session.readingTime.formattedDuration)
                                     .font(.subheadline)
-                                Text(entry.session.charactersRead.formatted(.number))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
                                     .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
                             }
-                            
-                            Spacer()
-                            
-                            Text(entry.session.readingTime.formattedDuration)
-                                .font(.subheadline)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
                         }
+                        .foregroundStyle(.primary)
                     }
-                    .foregroundStyle(.primary)
-                }
-                .onDelete { offsets in
-                    deleteSessions(
-                        ids: offsets.map {
-                            sessionEntries[$0].id
-                        }
-                    )
+                    .onDelete { offsets in
+                        deleteSessions(
+                            ids: offsets.map {
+                                day.entries[$0].id
+                            }
+                        )
+                    }
+                } header: {
+                    Text(day.date, format: .dateTime.day().month(.abbreviated).year())
                 }
             }
             
@@ -73,7 +75,7 @@ struct StatisticsEditView: View {
         }
         .alert("Delete All Statistics?", isPresented: $showDeleteConfirmation) {
             Button("Delete", role: .destructive) {
-                deleteSessions(ids: sessionEntries.map(\.id))
+                deleteSessions(ids: sessionDays.flatMap(\.entries).map(\.id))
                 dismiss()
             }
             
@@ -87,22 +89,39 @@ struct StatisticsEditView: View {
     }
     
     private func loadSessions() {
-        sessionEntries = StatisticsStorage.load(folder: book.folder).compactMap { id, change in
+        let entries: [SessionEntry] = StatisticsStorage.load(folder: book.folder).compactMap { id, change in
             guard let session = change.value else {
                 return nil
             }
             return SessionEntry(id: id, session: session)
         }.sorted { first, second in
             if first.session.startedAt == second.session.startedAt {
-                return first.id < second.id
+                return first.id > second.id
             }
-            return first.session.startedAt < second.session.startedAt
+            return first.session.startedAt > second.session.startedAt
+        }
+        
+        sessionDays = Dictionary(grouping: entries) {
+            StatisticsDay.date($0.startedAt, resetTime: userConfig.statisticsResetTime)
+        }.map {
+            SessionDay(date: $0.key, entries: $0.value)
+        }.sorted {
+            $0.date > $1.date
         }
     }
     
     private func deleteSessions(ids: [String]) {
         StatisticsStorage.delete(ids: ids, folder: book.folder)
         loadSessions()
+    }
+}
+
+private struct SessionDay: Identifiable {
+    let date: Date
+    let entries: [SessionEntry]
+    
+    var id: Date {
+        date
     }
 }
 
