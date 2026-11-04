@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "{popup-selection-text} Fallback" : {
+      "comment" : "Context: Settings > Anki > Advanced. Fallback field value used when no text is selected in the popup while mining. Keep the {popup-selection-text} placeholder unchanged.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{popup-selection-text} 默认值"
+          }
+        }
+      }
+    },
     "{selected-glossary} Fallback" : {
       "comment" : "Context: Settings > Anki > Advanced. Fallback field value used when no dictionary glossary is selected for mining. Keep the {selected-glossary} placeholder unchanged.",
       "localizations" : {

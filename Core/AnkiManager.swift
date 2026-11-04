@@ -28,6 +28,7 @@ class AnkiManager {
     var embedMedia: Bool = false
     
     var selectedGlossaryFallback: String = ""
+    var popupSelectionTextFallback: String = ""
     var showAllHandlebars: Bool = false
     
     var errorMessage: String?
@@ -495,6 +496,7 @@ class AnkiManager {
             useAnkiConnect: useAnkiConnect,
             ankiConnectConfig: ankiConnectConfig,
             selectedGlossaryFallback: selectedGlossaryFallback,
+            popupSelectionTextFallback: popupSelectionTextFallback,
             showAllHandlebars: showAllHandlebars
         )
         
@@ -605,15 +607,16 @@ class AnkiManager {
         return ""
     }
     
-    private static let selectedGlossaryFallbackHandlebars: Set<String> = [
+    private static let fallbackHandlebars: Set<String> = [
         Handlebars.selectedGlossary.rawValue,
         Handlebars.selectedGlossaryBrief.rawValue,
         Handlebars.selectedGlossaryNoDictionary.rawValue,
+        Handlebars.popupSelectionText.rawValue,
     ]
     
-    private func resolveSelectedGlossaryFallback(context: MiningContext, content: [String: String], singleGlossaries: [String: String]) -> String {
-        guard !Self.selectedGlossaryFallbackHandlebars.contains(selectedGlossaryFallback) else { return "" }
-        return handlebarToValue(handlebar: selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
+    private func resolveFallback(_ fallback: String, context: MiningContext, content: [String: String], singleGlossaries: [String: String]) -> String {
+        guard !Self.fallbackHandlebars.contains(fallback) else { return "" }
+        return handlebarToValue(handlebar: fallback, context: context, content: content, singleGlossaries: singleGlossaries)
     }
     
     private func resolveTags(format: AnkiCardFormat, context: MiningContext, content: [String: String], singleGlossaries: [String: String]) -> String {
@@ -659,12 +662,12 @@ class AnkiManager {
             case .glossaryFirstNoDictionary:
                 return Self.stripDictionaryName(firstGlossary(singleGlossaries: singleGlossaries))
             case .selectedGlossary:
-                return singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveSelectedGlossaryFallback(context: context, content: content, singleGlossaries: singleGlossaries)
+                return singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveFallback(selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
             case .selectedGlossaryBrief:
-                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveSelectedGlossaryFallback(context: context, content: content, singleGlossaries: singleGlossaries)
+                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveFallback(selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
                 return Self.stripGlossaryHeaders(selected)
             case .selectedGlossaryNoDictionary:
-                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveSelectedGlossaryFallback(context: context, content: content, singleGlossaries: singleGlossaries)
+                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveFallback(selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
                 return Self.stripDictionaryName(selected)
             case .monolingualDefinition:
                 return firstGlossary(ofCategory: .monolingual, singleGlossaries: singleGlossaries)
@@ -720,7 +723,8 @@ class AnkiManager {
             case .documentTitle:
                 return context.documentTitle ?? ""
             case .popupSelectionText:
-                return content["popupSelectionText"] ?? ""
+                let selection = content["popupSelectionText"] ?? ""
+                return selection.isEmpty ? resolveFallback(popupSelectionTextFallback, context: context, content: content, singleGlossaries: singleGlossaries) : selection
             case .bookCover:
                 var coverPath: String?
                 if let coverURL = context.coverURL {
@@ -760,6 +764,7 @@ class AnkiManager {
         useAnkiConnect = config.useAnkiConnect ?? false
         ankiConnectConfig = config.ankiConnectConfig ?? AnkiConnectConfig(url: nil, timeout: 10, duplicateScope: .collection, forceSync: false)
         selectedGlossaryFallback = config.selectedGlossaryFallback ?? ""
+        popupSelectionTextFallback = config.popupSelectionTextFallback ?? ""
         showAllHandlebars = config.showAllHandlebars ?? false
         
         cardFormats = config.cardFormats ?? []

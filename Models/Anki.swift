@@ -55,6 +55,7 @@ struct AnkiConfig: Codable {
     let useAnkiConnect: Bool?
     let ankiConnectConfig: AnkiConnectConfig?
     let selectedGlossaryFallback: String?
+    let popupSelectionTextFallback: String?
     let showAllHandlebars: Bool?
 }
 
