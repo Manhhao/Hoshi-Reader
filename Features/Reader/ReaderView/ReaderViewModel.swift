@@ -325,7 +325,7 @@ class ReaderViewModel {
     
     private var currentPageIndex: Int? {
         guard !pageStarts.isEmpty else { return nil }
-        if let currentPage, currentPage.url == currentSpineURL {
+        if let currentPage, currentPage.url.path == currentSpineURL?.path {
             return spineFirstPages[index] + currentPage.page
         }
         let page = currentProgress == 0 ? spineFirstPages[index] : self.page(at: currentCharacter, spineIndex: index)

@@ -408,7 +408,7 @@ struct ReaderWebView: UIViewRepresentable {
         
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             if message.name == "snapshotterReady" {
-                if let lastPage = message.body as? Int, message.frameInfo.request.url == currentURL {
+                if let lastPage = message.body as? Int, message.frameInfo.request.url?.path == currentURL?.path {
                     parent.pageCurl?.snapshotterReady(self, lastPage: lastPage)
                 }
                 return
