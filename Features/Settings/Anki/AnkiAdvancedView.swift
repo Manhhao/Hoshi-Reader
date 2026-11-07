@@ -23,7 +23,7 @@ struct AnkiAdvancedView: View {
     var body: some View {
         List {
             Section {
-                if !ankiManager.useAnkiConnect {
+                if !ankiManager.useAnkiConnect && !ankiManager.uploadsMedia {
                     VStack {
                         Toggle(String(localized: "Embed Dictionary Media", table: "Dictionaries"), isOn: $ankiManager.embedMedia)
                             .onChange(of: ankiManager.embedMedia) { _, _ in ankiManager.save() }

@@ -593,6 +593,9 @@
         }
       }
     },
+    "Another device is syncing. Try again later." : {
+
+    },
     "App directory not found" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2124,6 +2127,9 @@
         }
       }
     },
+    "Login expired. Log in again." : {
+
+    },
     "Long press a book and choose **Match**." : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
       "localizations" : {
@@ -3407,6 +3413,9 @@
     "Sync Now" : {
 
     },
+    "Sync server error (%lld)" : {
+
+    },
     "Sync Stats" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3499,6 +3508,9 @@
       }
     },
     "Thickness" : {
+
+    },
+    "This backup uses the legacy format. In Anki, export again with 'Support older Anki versions' turned off." : {
 
     },
     "This restores the default order on all devices." : {
@@ -3714,6 +3726,16 @@
     },
     "Upload to Google Drive?" : {
 
+    },
+    "Uploaded %lld of %lld files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Uploaded %1$lld of %2$lld files"
+          }
+        }
+      }
     },
     "Uploading" : {
 

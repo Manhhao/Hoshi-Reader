@@ -7,12 +7,11 @@
 //
 
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct AnkiView: View {
     @State private var ankiManager = AnkiManager.shared
     @State private var dictionaryManager = DictionaryManager.shared
-    @State private var isImporting = false
+    @State private var syncManager = AnkiSyncManager.shared
     @State private var confirmFetch = false
     
     private let maxFormats = 3
@@ -34,11 +33,17 @@ struct AnkiView: View {
                     }
                 }
                 if !ankiManager.useAnkiConnect && ankiManager.isConnected {
-                    Button {
-                        isImporting = true
+                    NavigationLink {
+                        AnkiSyncView()
                     } label: {
-                        Text("Import Anki Backup (Stored Words: \(ankiManager.savedWords.count.formatted(.number.grouping(.never))))", tableName: "Dictionaries")
+                        LabeledContent {
+                            Text(collectionStatus)
+                        } label: {
+                            Text("Collection", tableName: "Dictionaries")
+                        }
                     }
+                    .badge(syncManager.issueCount)
+                    .badgeProminence(.increased)
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
@@ -47,23 +52,8 @@ struct AnkiView: View {
                     }
                     if ankiManager.useAnkiConnect {
                         Text("AnkiConnect Status: \(ankiConnectReachabilityStatus)", tableName: "Dictionaries")
-                    }
-                    if !ankiManager.useAnkiConnect && ankiManager.isConnected {
-                        if !ankiManager.useAnkiConnect {
-                            Text("Importing a .colpkg/.apkg backup from Anki will allow Hoshi Reader to check for duplicates immediately. It's recommended to do this periodically to reduce drift.", tableName: "Dictionaries")
-                        }
-                    }
-                }
-            }
-            .fileImporter(
-                isPresented: $isImporting,
-                allowedContentTypes: ["colpkg", "apkg"].map { UTType(filenameExtension: $0)! }
-            ) { result in
-                if case .success(let url) = result {
-                    do {
-                        try ankiManager.importAnkiBackup(from: url)
-                    } catch {
-                        ankiManager.errorMessage = error.localizedDescription
+                    } else if ankiManager.isConnected {
+                        Text("Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries.", tableName: "Dictionaries")
                     }
                 }
             }
@@ -156,6 +146,16 @@ struct AnkiView: View {
             }
         } message: {
             Text(verbatim: ankiManager.errorMessage ?? "")
+        }
+    }
+    
+    private var collectionStatus: String {
+        if let account = syncManager.account {
+            account.endpoint.host() ?? ""
+        } else if syncManager.notesState != nil {
+            String(localized: "Backup", table: "Dictionaries")
+        } else {
+            String(localized: "None", table: "Dictionaries")
         }
     }
     

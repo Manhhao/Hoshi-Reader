@@ -56,51 +56,6 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		48568A912F1E926300F9C126 /* Exceptions for "App" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				HoshiReader.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
-		48568A922F1E926300F9C126 /* Exceptions for "Core" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				AnkiManager.swift,
-				BookStorage.swift,
-				DictionaryManager.swift,
-				FontManager.swift,
-				LocalFileServer.swift,
-				LookupEngine.swift,
-				StatisticsStorage.swift,
-				UserConfig.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
-		48568A932F1E926300F9C126 /* Exceptions for "Models" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Anki.swift,
-				Book.swift,
-				Dictionary.swift,
-				Highlight.swift,
-				Sasayaki.swift,
-				Statistics.swift,
-				Sync.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
-		48568A942F1E926300F9C126 /* Exceptions for "Util" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				BookProcessor.swift,
-				CoverImage.swift,
-				CSSSanitizer.swift,
-				Extensions.swift,
-				TtuConverter.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
 		48FE8D552F76AB88002C2C49 /* Exceptions for "ShareExtension" folder in "ShareExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -113,17 +68,11 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		48568A622F1E926300F9C126 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A912F1E926300F9C126 /* Exceptions for "App" folder in "Hoshi Reader" target */,
-			);
 			path = App;
 			sourceTree = "<group>";
 		};
 		48568A662F1E926300F9C126 /* Core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A922F1E926300F9C126 /* Exceptions for "Core" folder in "Hoshi Reader" target */,
-			);
 			path = Core;
 			sourceTree = "<group>";
 		};
@@ -134,17 +83,11 @@
 		};
 		48568A7B2F1E926300F9C126 /* Models */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A932F1E926300F9C126 /* Exceptions for "Models" folder in "Hoshi Reader" target */,
-			);
 			path = Models;
 			sourceTree = "<group>";
 		};
 		48568A7D2F1E926300F9C126 /* Util */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A942F1E926300F9C126 /* Exceptions for "Util" folder in "Hoshi Reader" target */,
-			);
 			path = Util;
 			sourceTree = "<group>";
 		};
@@ -227,7 +170,11 @@
 				48FE8D4F2F76AB88002C2C49 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				48568A622F1E926300F9C126 /* App */,
+				48568A662F1E926300F9C126 /* Core */,
 				48568A792F1E926300F9C126 /* Features */,
+				48568A7B2F1E926300F9C126 /* Models */,
+				48568A7D2F1E926300F9C126 /* Util */,
 			);
 			name = "Hoshi Reader";
 			packageProductDependencies = (

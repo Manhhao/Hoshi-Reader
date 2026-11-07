@@ -23,6 +23,12 @@
         }
       }
     },
+    "%lld media files haven't been uploaded yet and will be discarded." : {
+
+    },
+    "Account" : {
+
+    },
     "Add Format" : {
       "comment" : "Context: Settings > Anki. Each card format stores its own icon, deck, note type, field mappings, and tags for mining.",
       "localizations" : {
@@ -152,6 +158,9 @@
           }
         }
       }
+    },
+    "Backup" : {
+
     },
     "Behaviour" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -725,8 +734,12 @@
         }
       }
     },
+    "Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries." : {
+
+    },
     "Import Anki Backup (Stored Words: %@)" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -736,8 +749,15 @@
         }
       }
     },
+    "Import Backup" : {
+
+    },
+    "Importing a .colpkg backup from Anki will allow Hoshi Reader to check for duplicates without a sync server. It's recommended to do this periodically to reduce drift." : {
+
+    },
     "Importing a .colpkg/.apkg backup from Anki will allow Hoshi Reader to check for duplicates immediately. It's recommended to do this periodically to reduce drift." : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -757,6 +777,9 @@
           }
         }
       }
+    },
+    "Invalid username or password." : {
+
     },
     "Kanji" : {
       "comment" : "Context: Settings > Dictionaries. Dictionary type picker alongside term, frequency, and pitch dictionaries.",
@@ -780,6 +803,21 @@
         }
       }
     },
+    "Last Updated" : {
+
+    },
+    "Log In" : {
+
+    },
+    "Log Out" : {
+
+    },
+    "Log Out?" : {
+
+    },
+    "Login expired. Log in again." : {
+
+    },
     "Lookup" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
       "localizations" : {
@@ -801,6 +839,9 @@
           }
         }
       }
+    },
+    "Media" : {
+
     },
     "Mode" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -890,6 +931,9 @@
         }
       }
     },
+    "Notes" : {
+
+    },
     "OK" : {
       "comment" : "Context: Shared label in dictionary, Anki, or AnkiConnect settings. Surrounding UI may be a row label, alert action, or connection status.",
       "localizations" : {
@@ -900,6 +944,9 @@
           }
         }
       }
+    },
+    "Password" : {
+
     },
     "Pitch" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
@@ -955,6 +1002,12 @@
           }
         }
       }
+    },
+    "Server" : {
+
+    },
+    "Server URL" : {
+
     },
     "Settings" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -1021,6 +1074,9 @@
           }
         }
       }
+    },
+    "Sync Server" : {
+
     },
     "Tags" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
@@ -1110,6 +1166,9 @@
         }
       }
     },
+    "Total" : {
+
+    },
     "Two-Column Layout" : {
       "comment" : "Context: Settings > Dictionaries > Settings. Toggle arranging dictionary glossaries in two columns.",
       "localizations" : {
@@ -1165,6 +1224,9 @@
         }
       }
     },
+    "Update Now" : {
+
+    },
     "Updates" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",
       "localizations" : {
@@ -1176,6 +1238,12 @@
         }
       }
     },
+    "Upload Media" : {
+
+    },
+    "Upload Now" : {
+
+    },
     "Use AnkiConnect" : {
       "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
       "localizations" : {
@@ -1186,6 +1254,12 @@
           }
         }
       }
+    },
+    "Username" : {
+
+    },
+    "Waiting to Upload" : {
+
     },
     "Weekly" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",

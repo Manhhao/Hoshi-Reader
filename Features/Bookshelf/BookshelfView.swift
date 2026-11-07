@@ -119,6 +119,8 @@ struct BookshelfView: View {
                         NavigationLink(value: SettingsRoute.anki) {
                             Label("Anki", systemImage: "tray.full")
                         }
+                        .badge(AnkiSyncManager.shared.issueCount)
+                        .badgeProminence(.increased)
                         NavigationLink(value: SettingsRoute.appearance) {
                             Label("Appearance", systemImage: "paintpalette")
                         }
@@ -164,6 +166,7 @@ struct BookshelfView: View {
                     }
                 }
             }
+            .badge(AnkiSyncManager.shared.issueCount)
         }
         .onChange(of: selectedBook) { old, new in
             if let book = new {
@@ -202,7 +205,7 @@ struct BookshelfView: View {
             if let url {
                 if url.pathExtension == "colpkg" || url.pathExtension == "apkg" {
                     do {
-                        try AnkiManager.shared.importAnkiBackup(from: url)
+                        try AnkiSyncManager.shared.importBackup(from: url)
                     } catch {
                         viewModel.errorMessage = error.localizedDescription
                         viewModel.shouldShowError = true

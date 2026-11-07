@@ -57,6 +57,9 @@ struct AnkiConfig: Codable {
     let selectedGlossaryFallback: String?
     let popupSelectionTextFallback: String?
     let showAllHandlebars: Bool?
+    let uploadMedia: Bool?
+    let syncEndpoint: String?
+    let syncUsername: String?
 }
 
 struct LegacyAnkiFields: Decodable {
@@ -70,6 +73,20 @@ enum DuplicateScope: String, Codable, CaseIterable {
     case collection
     case deck
     case deckroot
+}
+
+struct AnkiSyncAccount: Codable, Equatable {
+    let endpoint: URL
+    var currentEndpoint: URL
+    var username: String
+    var hkey: String
+}
+
+struct AnkiPendingNote: Codable, Equatable {
+    let word: String
+    let noteType: String
+    let deck: String
+    let added: Date
 }
 
 struct AnkiConnectConfig: Codable {

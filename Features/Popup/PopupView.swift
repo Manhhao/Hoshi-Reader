@@ -548,7 +548,7 @@ struct PopupView: View {
             window.allowDupes = \(AnkiManager.shared.allowDupes);
             window.disableShowNotes = \(AnkiManager.shared.disableShowNotes);
             window.useAnkiConnect = \(AnkiManager.shared.useAnkiConnect);
-            window.embedMedia = \(AnkiManager.shared.embedMedia);
+            window.embedMedia = \(AnkiManager.shared.embedMedia || AnkiManager.shared.uploadsMedia);
             window.compactGlossariesAnki = \(AnkiManager.shared.compactGlossaries);
             window.customCSS = \(customCSS);
             window.swipeThreshold = \(userConfig.popupSwipeToDismiss ? userConfig.popupSwipeThreshold : 0);
