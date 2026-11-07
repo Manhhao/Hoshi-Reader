@@ -925,3 +925,98 @@ struct ReaderOverlay: View {
         .allowsHitTesting(state.focusMode)
     }
 }
+
+struct ReaderScrubber: View {
+    static let spacing: CGFloat = 8
+    static let height: CGFloat = 6
+    private static let haptic = UIImpactFeedbackGenerator(style: .medium)
+    
+    let viewModel: ReaderViewModel
+    let onExpand: (Bool) -> Void
+    
+    @Environment(UserConfig.self) private var userConfig
+    
+    @State private var start: Double?
+    @State private var position: Double?
+    @State private var returning = false
+    
+    static func length(width: CGFloat, expanded: Bool) -> CGFloat {
+        expanded ? min(width - 40, 480) : 180
+    }
+    
+    var body: some View {
+        GeometryReader { geometry in
+            let expanded = start != nil
+            let width = Self.length(width: geometry.size.width, expanded: expanded)
+            let current = position ?? viewModel.scrubPosition
+            let rightToLeft = userConfig.verticalWriting
+            let color = userConfig.theme == .custom ? userConfig.customInfoColor : Color.secondary
+            
+            ZStack(alignment: rightToLeft ? .trailing : .leading) {
+                color.opacity(0.3)
+                color
+                    .frame(width: width * current)
+            }
+            .frame(width: width, height: expanded ? 12 : Self.height)
+            .clipShape(Capsule())
+            .popover(isPresented: .constant(expanded), attachmentAnchor: .point(UnitPoint(x: rightToLeft ? 1 - current : current, y: 0)), arrowEdge: .bottom) {
+                let labels = viewModel.scrubLabels(at: current)
+                VStack(spacing: 2) {
+                    if !labels.title.isEmpty {
+                        Text(labels.title)
+                            .font(.headline)
+                            .lineLimit(1)
+                    }
+                    Text(labels.progress)
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: 300)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .presentationCompactAdaptation(.popover)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                LongPressGesture(minimumDuration: 0.1)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .onChanged { value in
+                        guard case .second(true, let drag) = value else { return }
+                        if start == nil {
+                            Self.haptic.impactOccurred()
+                            withAnimation(.spring(duration: 0.25, bounce: 0.1)) {
+                                start = viewModel.scrubPosition
+                            }
+                            onExpand(true)
+                        }
+                        
+                        if let start, let drag {
+                            position = min(max(start + (rightToLeft ? -1 : 1) * drag.translation.width / Self.length(width: geometry.size.width, expanded: true), 0), 1)
+                        }
+                    }
+                    .onEnded { _ in
+                        guard let start else { return }
+                        let target = position == start ? nil : position
+                        returning = target != nil
+                        withAnimation(target == nil ? .spring(duration: 0.3) : nil) {
+                            self.start = nil
+                            position = nil
+                        }
+                        
+                        if let target {
+                            viewModel.scrub(to: target)
+                            withAnimation(.easeOut(duration: 0.2).delay(0.5)) {
+                                returning = false
+                            }
+                        }
+                        
+                        onExpand(false)
+                    }
+            )
+        }
+        .opacity(returning ? 0 : 1)
+        .blur(radius: returning ? 8 : 0)
+    }
+}

@@ -126,6 +126,7 @@ class ReaderViewModel {
     let pairedImages: [URL: URL]
     private let pairedSpines: Set<Int>
     private let chapterStarts: [Int]
+    private let chapterTitles: [Int: String]
     let bridge = WebViewBridge()
     
     // lookups
@@ -213,7 +214,8 @@ class ReaderViewModel {
         
         let info = BookStorage.loadBookInfo(root: rootURL) ?? BookInfo(characterCount: 0, chapterInfo: [:], images: nil, imagePages: nil)
         bookInfo = info
-        chapterStarts = Self.chapterStarts(document: document, bookInfo: info)
+        chapterTitles = Self.chapterTitles(document: document, bookInfo: info)
+        chapterStarts = chapterTitles.keys.sorted()
         
         let urls = spineURLs
         let imagePages = Dictionary(uniqueKeysWithValues: (info.imagePages ?? [:]).map { (Int($0.key)!, $0.value) })
@@ -359,6 +361,26 @@ class ReaderViewModel {
         progressLines.joined(separator: " ")
     }
     
+    var scrubPosition: Double {
+        bookInfo.characterCount > 0 ? Double(currentCharacter) / Double(bookInfo.characterCount) : 0
+    }
+    
+    func scrubLabels(at position: Double) -> (title: String, progress: String) {
+        let character = scrubCharacter(position)
+        let spine = bookInfo.resolveCharacterPosition(character)?.spineIndex ?? index
+        let page = pageStarts.isEmpty ? nil : self.page(at: character, spineIndex: spine)
+        let pages = pageProgress(page: page, character: character, spine: spine)
+        return (chapterTitles[chapterBounds(at: character).start] ?? "", progressLine(current: character, total: bookInfo.characterCount, pages: pages.map { ($0.page, $0.total) }, full: true))
+    }
+    
+    func scrub(to position: Double) {
+        jumpToCharacter(scrubCharacter(position))
+    }
+    
+    private func scrubCharacter(_ position: Double) -> Int {
+        min(Int(position * Double(bookInfo.characterCount)), max(bookInfo.characterCount - 1, 0))
+    }
+    
     var progressLines: [String] {
         progressLines(character: currentCharacter, page: currentPageIndex, spine: index)
     }
@@ -403,8 +425,8 @@ class ReaderViewModel {
         }
         
         if config.readerShowChapterProgress {
-            let chapter = chapterRange(containing: character, spine: spine)
-            let line = progressLine(current: chapter.character, total: chapter.total, pages: pages.map { ($0.chapterPage, $0.chapterTotal) })
+            let range = chapterRange(containing: character, spine: spine)
+            let line = progressLine(current: range.character, total: range.total, pages: pages.map { ($0.chapterPage, $0.chapterTotal) })
             if !line.isEmpty {
                 lines.append("(\(line))")
             }
@@ -412,15 +434,15 @@ class ReaderViewModel {
         return lines
     }
     
-    private func progressLine(current: Int, total: Int, pages: (current: Int, total: Int)?) -> String {
+    private func progressLine(current: Int, total: Int, pages: (current: Int, total: Int)?, full: Bool = false) -> String {
         let config = UserConfig.shared
         var parts: [String] = []
         if showPages {
             parts.append(pages.map { "\($0.current) of \($0.total)" } ?? "…")
-        } else if config.readerProgressCount != .off {
+        } else if full || config.readerProgressCount != .off {
             parts.append("\(current) / \(total)")
         }
-        if config.readerShowPercentage {
+        if full || config.readerShowPercentage {
             let percent = total > 0 ? Double(current) / Double(total) * 100 : 0
             parts.append(String(format: "%.2f%%", percent))
         }
@@ -1152,20 +1174,23 @@ class ReaderViewModel {
         return chapterInfo.currentTotal + Int(Double(chapterInfo.chapterCount) * position.progress)
     }
     
-    private static func chapterStarts(document: EPUBDocument, bookInfo: BookInfo) -> [Int] {
-        var starts: Set<Int> = [0]
+    private static func chapterTitles(document: EPUBDocument, bookInfo: BookInfo) -> [Int: String] {
+        var titles = [0: ""]
         func walk(_ node: EPUBTableOfContents) {
             if let item = node.item {
                 let parts = item.components(separatedBy: "#")
                 if let chapter = bookInfo.chapterInfo[parts[0]] {
                     let offset = parts.count > 1 ? chapter.fragmentOffsets?[parts[1]] ?? 0 : 0
-                    starts.insert(chapter.currentTotal + offset)
+                    let start = chapter.currentTotal + offset
+                    if titles[start]?.isEmpty != false {
+                        titles[start] = node.label
+                    }
                 }
             }
             node.subTable?.forEach(walk)
         }
         walk(document.tableOfContents)
-        return starts.sorted()
+        return titles
     }
     
     private static func secondSidePages(_ imagePages: [Int: BookInfo.ImagePage], count: Int) -> Set<Int> {

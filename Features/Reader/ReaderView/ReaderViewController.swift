@@ -31,9 +31,21 @@ private final class ReaderInfoContainer: UIView {
 private final class ReaderInfoPlaceholder: UIView {
     var onLayout: (() -> Void)?
     
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        subviews.isEmpty ? nil : super.hitTest(point, with: event)
+    }
+    
     override func layoutSubviews() {
         super.layoutSubviews()
         onLayout?()
+    }
+}
+
+private final class ReaderScrubberContainer: UIView {
+    var hitRect = CGRect.zero
+    
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        hitRect.contains(point) ? super.hitTest(point, with: event) : nil
     }
 }
 
@@ -60,6 +72,10 @@ final class ReaderViewController: UIViewController {
     private var verticalBar = false
     private var fold: CGRect?
     private let cornerProbe = UIView()
+    private let scrubber = UIHostingController(rootView: AnyView(EmptyView()))
+    private let scrubberContainer = ReaderScrubberContainer()
+    private var scrubbing = false
+    private var barsShown = false
     
     init(host: UIHostingController<AnyView>, onClose: @escaping () -> Void) {
         self.host = host
@@ -121,6 +137,14 @@ final class ReaderViewController: UIViewController {
             infoPlaceholder.addSubview(infoLabel)
         }
         
+        scrubberContainer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        scrubberContainer.layer.zPosition = 1
+        infoContainer.layer.zPosition = 1
+        scrubber.view.backgroundColor = .clear
+        scrubber.view.alpha = 0
+        scrubber.safeAreaRegions = []
+        scrubberContainer.addSubview(scrubber.view)
+        
         titleView.axis = .vertical
         titleView.alignment = .center
         titleView.translatesAutoresizingMaskIntoConstraints = false
@@ -153,6 +177,14 @@ final class ReaderViewController: UIViewController {
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        if let nav = navigationController, scrubberContainer.superview !== nav.view {
+            if infoContainer.superview === view {
+                infoContainer.frame = nav.view.bounds
+                nav.view.addSubview(infoContainer)
+            }
+            scrubberContainer.frame = nav.view.bounds
+            nav.view.addSubview(scrubberContainer)
+        }
         updateFold()
         updateProgressX()
         layoutInfo()
@@ -165,6 +197,7 @@ final class ReaderViewController: UIViewController {
     }
     
     private func layoutInfo() {
+        defer { layoutScrubber() }
         if #available(iOS 26.0, *), let edge = infoEdge as? UIScrollEdgeElementContainerInteraction {
             let scrollView = viewModel?.progressX == nil && !verticalBar ? nil : contentScrollView(for: .bottom)
             if edge.scrollView !== scrollView {
@@ -177,7 +210,57 @@ final class ReaderViewController: UIViewController {
             return
         }
         guard infoPlaceholder.window != nil else { return }
-        infoLabel.center = infoPlaceholder.convert(CGPoint(x: infoPlaceholder.bounds.midX, y: infoPlaceholder.bounds.midY), to: infoLabel.superview)
+        let offset = showsScrubber && infoLabel.text?.isEmpty == false ? (ReaderScrubber.height + ReaderScrubber.spacing) / 2 : 0
+        let center = infoCenter(in: infoLabel.superview)
+        infoLabel.center = CGPoint(x: center.x, y: center.y + offset)
+    }
+    
+    private func infoCenter(in target: UIView?) -> CGPoint {
+        CGPoint(
+            x: view.convert(contentFrame, to: target).midX,
+            y: infoPlaceholder.convert(CGPoint(x: infoPlaceholder.bounds.midX, y: infoPlaceholder.bounds.midY), to: target).y
+        )
+    }
+    
+    private var contentFrame: CGRect {
+        traitCollection.horizontalSizeClass == .regular ? view.bounds : view.safeAreaLayoutGuide.layoutFrame
+    }
+    
+    private var showsScrubber: Bool {
+        viewModel != nil
+    }
+    
+    private func layoutScrubber() {
+        scrubberContainer.isHidden = !showsScrubber
+        guard !scrubberContainer.isHidden else { return }
+        
+        let bounds = view.convert(contentFrame, to: scrubberContainer)
+        let trackY: CGFloat
+        if infoPlaceholder.window != nil, viewModel?.progressX == nil {
+            trackY = infoLabel.text?.isEmpty == false
+                ? infoLabel.convert(infoLabel.bounds, to: scrubberContainer).minY - ReaderScrubber.spacing - ReaderScrubber.height / 2
+                : infoCenter(in: scrubberContainer).y
+        } else if #available(iOS 27.2, *), viewModel?.progressX != nil || verticalBar {
+            trackY = view.convert(bottomBar.layoutFrame, to: scrubberContainer).midY
+        } else {
+            return
+        }
+        scrubber.view.frame = CGRect(x: bounds.minX, y: trackY - 30, width: bounds.width, height: 60)
+        
+        let length = ReaderScrubber.length(width: bounds.width, expanded: false)
+        let track = CGRect(x: bounds.midX - length / 2, y: trackY - ReaderScrubber.height / 2, width: length, height: ReaderScrubber.height)
+        scrubberContainer.hitRect = !barsShown ? .zero : scrubbing ? scrubber.view.frame : track.insetBy(dx: -12, dy: min(0, (track.height - 44) / 2))
+    }
+    
+    private func setScrubbing(_ scrubbing: Bool) {
+        self.scrubbing = scrubbing
+        layoutInfo()
+        
+        closeItem.isHidden = scrubbing
+        optionsItem.isHidden = scrubbing
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.infoLabel.alpha = scrubbing ? 0 : 1
+        }
     }
     
     private func updateProgressX() {
@@ -242,6 +325,12 @@ final class ReaderViewController: UIViewController {
         guard self.viewModel !== viewModel else { return }
         self.viewModel = viewModel
         self.onTap = onTap
+        scrubber.rootView = AnyView(
+            ReaderScrubber(viewModel: viewModel) { [weak self] in
+                self?.setScrubbing($0)
+            }
+            .environment(UserConfig.shared)
+        )
         updateSafeArea()
         updateFold()
         observeBars()
@@ -419,6 +508,13 @@ final class ReaderViewController: UIViewController {
     }
     
     func setBarsHidden(_ hidden: Bool, fade: Bool, animated: Bool = true) {
+        if barsShown == hidden {
+            barsShown = !hidden
+            UIView.animate(withDuration: animated ? 0.25 : 0, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut]) {
+                self.scrubber.view.alpha = hidden ? 0 : 1
+            }
+            layoutScrubber()
+        }
         guard let nav = navigationController, nav.isNavigationBarHidden != hidden else { return }
         if #available(iOS 26.0, *) {
             let update = {
