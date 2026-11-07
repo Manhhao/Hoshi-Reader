@@ -164,6 +164,7 @@ struct ReaderView: View {
     @State private var pageCurl = PageCurlController()
     @State private var sasayakiControlsExpanded = false
     @State private var inactiveSince: Date?
+    @State private var size: CGSize = .zero
     private let skipSyncOnOpen: Bool
     private let webViewPadding: CGFloat = 4
     
@@ -247,6 +248,12 @@ struct ReaderView: View {
             UIApplication.shared.endBackgroundTask(task)
             task = .invalid
         }
+    }
+    
+    private func showImage(_ url: URL) {
+        viewModel.focusMode = true
+        viewModel.imageURL = url
+        readerViewController.value?.setBarsHidden(true, fade: false, animated: false)
     }
     
     private func handleTapOutside(clearSelection: Bool = false) {
@@ -405,7 +412,7 @@ struct ReaderView: View {
                             },
                             onHighlightCreated: viewModel.addHighlight,
                             onHighlightUpdated: viewModel.updateHighlight,
-                            onImageTapped: { viewModel.imageURL = $0 }
+                            onImageTapped: showImage
                         )
                         .id(WebViewState(
                             verticalWriting: userConfig.verticalWriting,
@@ -511,7 +518,7 @@ struct ReaderView: View {
                             },
                             onHighlightCreated: viewModel.addHighlight,
                             onHighlightUpdated: viewModel.updateHighlight,
-                            onImageTapped: { viewModel.imageURL = $0 },
+                            onImageTapped: showImage,
                             onPageCuesChanged: viewModel.sasayakiPlayer.handlePageChanged,
                             pageCurl: pageCurlEnabled ? pageCurl : nil
                         )
@@ -617,10 +624,8 @@ struct ReaderView: View {
                     .presentationDetents([.medium])
                     .preferredColorScheme(readerTheme)
             case .contents:
-                ContentsSheet(viewModel: viewModel, readerTheme: readerTheme) { url in
-                    viewModel.activeSheet = nil
-                    viewModel.imageURL = url
-                }
+                ContentsSheet(viewModel: viewModel, readerTheme: readerTheme, backgroundColor: readerBackgroundColor)
+                    .presentationSizing(ContentsSheetSizing(container: size))
             case .statistics:
                 StatisticsSheet(viewModel: viewModel)
                     .presentationDetents([.medium, .large])
@@ -720,6 +725,7 @@ struct ReaderView: View {
         }
         .ignoresSafeArea(edges: [.top, .bottom])
         .ignoresSafeArea(.keyboard)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .statusBarHidden(viewModel.focusMode || viewModel.imageURL != nil)
         .persistentSystemOverlays(viewModel.focusMode ? .hidden : .automatic)
         .preferredColorScheme(readerTheme)
