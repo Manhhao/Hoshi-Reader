@@ -1887,7 +1887,7 @@ window.resetPopup = function() {
     audioLists = {};
     selectedDictionaries = {};
     masonryObserver?.disconnect();
-    ['popup-two-column-layout', 'popup-compact-glossaries', 'popup-compact-pitch-accents', 'popup-custom-css'].forEach(id => document.getElementById(id)?.remove());
+    ['popup-two-column-layout', 'popup-compact-glossaries', 'popup-compact-pitch-accents', 'popup-custom-css', 'dictionary-search-style', 'search-text'].forEach(id => document.getElementById(id)?.remove());
     document.getElementById('entries-container').innerHTML = '';
     window.hoshiSelection.clearSelection();
     closeOverlay();
@@ -1950,7 +1950,10 @@ window.addEventListener('resize', () => {
 
 document.addEventListener('toggle', () => requestAnimationFrame(reportButtonRects), true);
 
+let renderGeneration = 0;
+
 window.renderPopup = function() {
+    const generation = ++renderGeneration;
     const container = document.getElementById('entries-container');
     if (!window.entryCount) {
         return;
@@ -1965,6 +1968,9 @@ window.renderPopup = function() {
                     start: idx,
                     count: Math.min(4, window.entryCount - idx)
                 });
+                if (generation !== renderGeneration) {
+                    return;
+                }
                 entries.forEach((entry, offset) => {
                     window.lookupEntries[idx + offset] = entry;
                 });
@@ -2013,6 +2019,9 @@ window.renderPopup = function() {
                 if (performance.now() - frameStart > 8) {
                     scheduleMasonry();
                     await new Promise(r => requestAnimationFrame(r));
+                    if (generation !== renderGeneration) {
+                        return;
+                    }
                     frameStart = performance.now();
                 }
             }

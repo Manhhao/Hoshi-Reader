@@ -24,6 +24,7 @@ nonisolated enum FileNames: Sendable {
     static let sasayakiTranscript = "sasayaki_transcript.json"
     static let highlights = "highlights.json"
     static let pages = "pages.json"
+    static let searchHistory = "search_history.json"
     static let archivedCover = "cover_archived.jpg"
 }
 

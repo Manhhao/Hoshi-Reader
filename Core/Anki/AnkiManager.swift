@@ -863,7 +863,9 @@ class AnkiManager {
     }
     
     private static func clozeParts(sentence: String, matched: String, offset: Int?) -> (prefix: String, body: String, suffix: String) {
-        let range = offset.flatMap { Range(NSRange(location: $0, length: matched.utf16.count), in: sentence) } ?? sentence.range(of: matched)
+        let range = offset
+            .flatMap { Range(NSRange(location: $0, length: matched.utf16.count), in: sentence) }
+            .flatMap { sentence[$0] == matched ? $0 : nil } ?? sentence.range(of: matched)
         guard let range else { return (sentence, "", "") }
         return (String(sentence[..<range.lowerBound]), String(sentence[range]), String(sentence[range.upperBound...]))
     }

@@ -350,8 +350,6 @@ struct PopupView: View {
                 clearSelection: clearSelection,
                 dictionaryStyles: dictionaryStyles,
                 lookupEntries: lookupEntries,
-                scanNonJapaneseText: userConfig.scanNonJapaneseText,
-                scanLength: userConfig.scanLength,
                 backTrigger: backTrigger,
                 forwardTrigger: forwardTrigger,
                 onMine: { content, formatId in
@@ -360,26 +358,13 @@ struct PopupView: View {
                 onTextSelected: onTextSelected,
                 onTapOutside: onTapOutside,
                 onSwipeDismiss: onSwipeDismiss,
-                onRedirect: { query in
-                    let results = LookupEngine.shared.lookup(
-                        query,
-                        maxResults: UserConfig.shared.maxResults,
-                        scanLength: UserConfig.shared.scanLength
-                    )
-                    let entries = Self.buildLookupEntries(lookupResults: results)
-                    if !entries.isEmpty {
-                        backCount += 1
-                        forwardCount = 0
-                    }
-                    return entries
+                onRedirect: { _ in
+                    backCount += 1
+                    forwardCount = 0
                 },
-                onKanjiRedirect: { kanji in
-                    let data = LookupEngine.shared.queryKanji(kanji)
-                    if data != nil {
-                        backCount += 1
-                        forwardCount = 0
-                    }
-                    return data
+                onKanjiRedirect: {
+                    backCount += 1
+                    forwardCount = 0
                 }
             )
         }
@@ -429,7 +414,7 @@ struct PopupView: View {
         )
     }
     
-    private static func buildLookupEntries(lookupResults: [LookupResult]) -> [[String: Any]] {
+    static func buildLookupEntries(lookupResults: [LookupResult]) -> [[String: Any]] {
         var entries: [[String: Any]] = []
         for result in lookupResults {
             let expression = String(result.term.expression)

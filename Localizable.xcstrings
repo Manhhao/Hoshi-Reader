@@ -761,6 +761,9 @@
         }
       }
     },
+    "Back" : {
+
+    },
     "Background" : {
 
     },
@@ -1669,6 +1672,9 @@
           }
         }
       }
+    },
+    "Forward" : {
+
     },
     "Frees %@ on this device and on Google Drive." : {
 
