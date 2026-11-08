@@ -177,7 +177,11 @@ class PopupWebViewPool: NSObject, WKNavigationDelegate {
     func take() -> PopupWKWebView {
         let html = html
         spares.removeAll { $0.html != html }
-        return spares.isEmpty ? load(html) : spares.removeFirst()
+        let webView = spares.isEmpty ? load(html) : spares.removeFirst()
+        if spares.isEmpty && isActive {
+            spares.append(load(html))
+        }
+        return webView
     }
     
     func recycle(_ webView: PopupWKWebView) {
@@ -528,12 +532,14 @@ struct PopupWebView: UIViewRepresentable {
                 parent.script + """
                 window.dictionaryStyles = dictionaryStyles;
                 window.entryCount = entryCount;
+                window.lookupEntries = initialEntries;
                 window.isAnkiConnectReachable = isAnkiConnectReachable;
                 window.renderPopup();
                 """,
                 arguments: [
                     "dictionaryStyles": parent.dictionaryStyles,
                     "entryCount": entries.count,
+                    "initialEntries": Array(entries.prefix(4)),
                     "isAnkiConnectReachable": AnkiManager.shared.isAnkiConnectReachable,
                 ],
                 in: nil,
