@@ -1001,7 +1001,7 @@ private struct ShelfCellContent: View {
         } else if isList {
             BookRow(book: book, progress: viewModel.progress(for: book), isSelecting: isSelecting, isSelected: isSelected, isRemoved: viewModel.isEPUBRemoved(book), downloadProgress: viewModel.downloadingBooks[book.id])
         } else {
-            BookView(book: book, progress: viewModel.progress(for: book), isSelected: isSelected, isRemoved: viewModel.isEPUBRemoved(book), downloadProgress: viewModel.downloadingBooks[book.id])
+            BookView(book: book, progress: viewModel.progress(for: book), isSelecting: isSelecting, isSelected: isSelected, isRemoved: viewModel.isEPUBRemoved(book), downloadProgress: viewModel.downloadingBooks[book.id])
         }
     }
 }

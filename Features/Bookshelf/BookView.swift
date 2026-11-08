@@ -11,6 +11,7 @@ import SwiftUI
 struct BookView: View {
     let book: BookMetadata
     let progress: Double
+    var isSelecting: Bool = false
     var isSelected: Bool = false
     var isRemoved: Bool = false
     var downloadProgress: Double? = nil
@@ -20,6 +21,7 @@ struct BookView: View {
             BookCover(
                 book: book,
                 progress: progress,
+                isSelecting: isSelecting,
                 isSelected: isSelected
             )
             
@@ -53,6 +55,8 @@ struct BookRow: View {
         HStack(spacing: 14) {
             BookCover(book: book)
                 .frame(width: 48)
+                .colorMultiply(Color(white: isSelecting && !isSelected ? 0.7 : 1))
+                .animation(.easeOut(duration: 0.2), value: isSelecting && !isSelected)
             
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -99,6 +103,7 @@ struct BookCover: View {
     @Environment(\.displayScale) private var displayScale
     let book: BookMetadata
     var progress: Double? = nil
+    var isSelecting: Bool = false
     var isSelected: Bool = false
     
     private let coverAspectRatio: CGFloat = 0.709
@@ -130,6 +135,8 @@ struct BookCover: View {
                     pages
                 }
         }
+        .colorMultiply(Color(white: isSelecting && !isSelected ? 0.7 : 1))
+        .animation(.easeOut(duration: 0.2), value: isSelecting && !isSelected)
         .overlay(alignment: .topTrailing) {
             if isSelected {
                 checkmark(color: .blue)
@@ -137,7 +144,7 @@ struct BookCover: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if !isSelected, let progress, progress >= 0.999 {
+            if !isSelecting, let progress, progress >= 0.999 {
                 checkmark(color: Color(white: 0.6))
                     .padding(6)
             }
