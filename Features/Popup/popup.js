@@ -1691,10 +1691,14 @@ function createGlossarySection(dictName, contents, isFirst, entryIdx) {
         longPressed = false;
         timer = setTimeout(toggleSelection, 400);
     });
-    const cancel = () => { clearTimeout(timer); };
-    summary.addEventListener('pointerup', cancel);
-    summary.addEventListener('pointercancel', cancel);
-    summary.addEventListener('click', (e) => { if (longPressed) e.preventDefault(); });
+    summary.addEventListener('pointerup', () => {
+        clearTimeout(timer);
+        if (!longPressed) {
+            details.open = !details.open;
+        }
+    });
+    summary.addEventListener('pointercancel', () => { clearTimeout(timer); });
+    summary.addEventListener('click', (e) => e.preventDefault());
     details.appendChild(summary);
     
     const dictWrapper = document.createElement('div');
