@@ -344,7 +344,7 @@ struct PopupView: View {
             }
             
             PopupWebView(
-                script: content,
+                script: content + "window.twoColumnLayout = \(userConfig.twoColumnLayout && (userConfig.twoColumnMinWidth == 300 || layout.width >= CGFloat(userConfig.twoColumnMinWidth)));",
                 position: CGPoint(x: layout.position.x - layout.width / 2, y: layout.position.y - layout.height / 2 + controlsHeight),
                 scale: CGFloat(userConfig.popupScale),
                 clearSelection: clearSelection,

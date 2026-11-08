@@ -191,6 +191,10 @@ class UserConfig {
         didSet { UserDefaults.standard.set(twoColumnLayout, forKey: "twoColumnLayout") }
     }
     
+    var twoColumnMinWidth: Int {
+        didSet { UserDefaults.standard.set(twoColumnMinWidth, forKey: "twoColumnMinWidth") }
+    }
+    
     var compactGlossaries: Bool {
         didSet { UserDefaults.standard.set(compactGlossaries, forKey: "compactGlossaries") }
     }
@@ -609,6 +613,7 @@ class UserConfig {
             .flatMap(CollapseMode.init) ?? .expandAll
         self.expandFirstDictionary = defaults.object(forKey: "expandFirstDictionary") as? Bool ?? false
         self.twoColumnLayout = defaults.object(forKey: "twoColumnLayout") as? Bool ?? false
+        self.twoColumnMinWidth = defaults.object(forKey: "twoColumnMinWidth") as? Int ?? 300
         self.compactGlossaries = defaults.object(forKey: "compactGlossaries") as? Bool ?? true
         self.showExpressionTags = defaults.object(forKey: "showExpressionTags") as? Bool ?? false
         self.harmonicFrequency = defaults.object(forKey: "harmonicFrequency") as? Bool ?? false

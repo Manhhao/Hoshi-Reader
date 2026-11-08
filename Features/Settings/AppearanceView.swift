@@ -329,11 +329,29 @@ struct AppearanceView: View {
                                     Slider(value: Bindable(userConfig).popupScale, in: 0.8...1.5, step: 0.05)
                                 }
                                 
+                                Toggle("Full-width", isOn: Bindable(userConfig).popupFullWidth)
+                                
+                                Toggle(isOn: Bindable(userConfig).twoColumnLayout) {
+                                    Text("Two-Column Layout", tableName: "Dictionaries")
+                                }
+                                if userConfig.twoColumnLayout {
+                                    VStack {
+                                        HStack {
+                                            Text("Minimum Width", tableName: "Dictionaries")
+                                            Spacer()
+                                            (userConfig.twoColumnMinWidth == 300 ? Text("Off") : Text(verbatim: "\(userConfig.twoColumnMinWidth)"))
+                                                .fontWeight(.semibold)
+                                        }
+                                        Slider(value: .init(
+                                            get: { Double(userConfig.twoColumnMinWidth) },
+                                            set: { userConfig.twoColumnMinWidth = Int($0) }
+                                        ), in: 300...600, step: 10)
+                                    }
+                                }
+                                
                                 Toggle("Show Action Bar", isOn: Bindable(userConfig).popupActionBar)
                                 
                                 Toggle("Disable Transparency", isOn: Bindable(userConfig).popupDisableTransparency)
-                                
-                                Toggle("Full-width", isOn: Bindable(userConfig).popupFullWidth)
                                 
                                 Toggle("Swipe to Dismiss", isOn: Bindable(userConfig).popupSwipeToDismiss)
                                 if userConfig.popupSwipeToDismiss {
