@@ -229,7 +229,7 @@ class ReaderViewModel {
         
         loadSessions()
         
-        if autostartStatistics {
+        if autostartStatistics && !book.isCompleted {
             startTracking()
         }
         
@@ -405,7 +405,7 @@ class ReaderViewModel {
         state.progressString = progressLines(character: character(at: progress, spine: spine), page: page, spine: spine).joined(separator: " ")
         state.spreadProgress = spreadProgress(page: page, spine: spine)
         state.forwardTarget = nil
-        if UserConfig.shared.statisticsAutostartMode != .off && !trackingStoppedManually {
+        if UserConfig.shared.statisticsAutostartMode != .off && !book.isCompleted && !trackingStoppedManually {
             state.isTracking = true
         }
         return state

@@ -396,7 +396,7 @@ struct ReaderView: View {
                                         viewModel.focusMode = true
                                     }
                                 }
-                                if UserConfig.shared.statisticsAutostartMode != .off && !viewModel.isTracking && !viewModel.trackingStoppedManually {
+                                if UserConfig.shared.statisticsAutostartMode != .off && !viewModel.book.isCompleted && !viewModel.isTracking && !viewModel.trackingStoppedManually {
                                     viewModel.startTracking()
                                 }
                             },
@@ -506,7 +506,7 @@ struct ReaderView: View {
                                         viewModel.focusMode = true
                                     }
                                 }
-                                if UserConfig.shared.statisticsAutostartMode != .off && !viewModel.isTracking && !viewModel.trackingStoppedManually {
+                                if UserConfig.shared.statisticsAutostartMode != .off && !viewModel.book.isCompleted && !viewModel.isTracking && !viewModel.trackingStoppedManually {
                                     viewModel.startTracking()
                                 }
                             },
