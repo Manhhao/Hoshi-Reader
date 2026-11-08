@@ -404,9 +404,7 @@ class ReaderViewModel {
         let page = pageStarts.isEmpty ? nil : spineFirstPages[spine] + spinePage
         state.progressString = progressLines(character: character(at: progress, spine: spine), page: page, spine: spine).joined(separator: " ")
         state.spreadProgress = spreadProgress(page: page, spine: spine)
-        if backHistory.isEmpty {
-            state.forwardTarget = nil
-        }
+        state.forwardTarget = nil
         if UserConfig.shared.statisticsAutostartMode != .off && !trackingStoppedManually {
             state.isTracking = true
         }
@@ -977,9 +975,7 @@ class ReaderViewModel {
     }
     
     func clearForwardHistory() {
-        if backHistory.isEmpty {
-            forwardHistory.removeAll()
-        }
+        forwardHistory.removeAll()
     }
     
     private func chapterBounds(at characterCount: Int) -> (start: Int, count: Int) {
