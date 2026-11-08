@@ -102,7 +102,6 @@ final class ReaderViewController: UIViewController {
         }
         view.backgroundColor = .clear
         host.view.frame = view.bounds
-        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         host.view.backgroundColor = .clear
         addChild(host)
         view.addSubview(host.view)
@@ -173,6 +172,12 @@ final class ReaderViewController: UIViewController {
         registerForTraitChanges([UITraitHorizontalSizeClass.self, UITraitUserInterfaceIdiom.self]) { (self: Self, _) in
             self.updateSafeArea()
         }
+        
+        NotificationCenter.default.addObserver(forName: UIScene.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.view.setNeedsLayout()
+            }
+        }
     }
     
     override func viewDidLayoutSubviews() {
@@ -185,7 +190,10 @@ final class ReaderViewController: UIViewController {
             scrubberContainer.frame = nav.view.bounds
             nav.view.addSubview(scrubberContainer)
         }
-        updateFold()
+        if view.window?.windowScene?.activationState != .background {
+            host.view.frame = view.bounds
+            updateFold()
+        }
         updateProgressX()
         layoutInfo()
         if #available(iOS 26.0, *), let viewModel {
