@@ -15,7 +15,18 @@ final class ReaderNavigationBar: UINavigationBar {
 }
 
 final class ReaderToolbar: UIToolbar {
+    var contentHeight: CGFloat = 0
+    weak var overlay: UIView?
+    
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        let fit = super.sizeThatFits(size)
+        return CGSize(width: fit.width, height: max(fit.height, contentHeight))
+    }
+    
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let overlay, let hit = overlay.hitTest(convert(point, to: overlay), with: event) {
+            return hit
+        }
         let hit = super.hitTest(point, with: event)
         return hit === self ? nil : hit
     }
@@ -184,13 +195,18 @@ final class ReaderViewController: UIViewController {
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        if let nav = navigationController, scrubberContainer.superview !== nav.view {
+        if let nav = navigationController, scrubberContainer.superview == nil {
             if infoContainer.superview === view {
                 infoContainer.frame = nav.view.bounds
                 nav.view.addSubview(infoContainer)
             }
-            scrubberContainer.frame = nav.view.bounds
-            nav.view.addSubview(scrubberContainer)
+            var parent: UIView = nav.view
+            if #unavailable(iOS 26.0), let toolbar = nav.toolbar as? ReaderToolbar {
+                toolbar.overlay = scrubberContainer
+                parent = toolbar
+            }
+            scrubberContainer.frame = parent.bounds
+            parent.addSubview(scrubberContainer)
         }
         if view.window?.windowScene?.activationState != .background {
             host.view.frame = view.bounds
@@ -478,10 +494,17 @@ final class ReaderViewController: UIViewController {
         let size = (info as NSString).size(withAttributes: [.font: infoLabel.font!])
         infoWidth.constant = ceil(size.width)
         infoHeight.constant = ceil(size.height)
+        if #unavailable(iOS 26.0), let toolbar = navigationController?.toolbar as? ReaderToolbar {
+            let height = infoHeight.constant + (info.isEmpty ? 0 : ReaderScrubber.spacing) + ReaderScrubber.height + 16
+            if toolbar.contentHeight != height {
+                toolbar.contentHeight = height
+                navigationController?.view.setNeedsLayout()
+            }
+        }
         layoutInfo()
         
         let leading: [UIBarButtonItem] = verticalBar ? [] : [closeItem]
-        let items: [UIBarButtonItem] = info.isEmpty || fold != nil
+        let items: [UIBarButtonItem] = fold != nil
             ? leading + [.flexibleSpace(), optionsItem]
             : leading + [.flexibleSpace(), infoItem, .flexibleSpace(), optionsItem]
         if toolbarItems?.count != items.count {

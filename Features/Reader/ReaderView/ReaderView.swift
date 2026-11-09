@@ -1035,6 +1035,5 @@ struct ReaderScrubber: View {
             )
         }
         .opacity(returning ? 0 : 1)
-        .blur(radius: returning ? 8 : 0)
     }
 }
