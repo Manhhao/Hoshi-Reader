@@ -141,6 +141,9 @@ struct SyncView: View {
                                             Text("\(queue.count)")
                                                 .monospacedDigit()
                                                 .foregroundStyle(.secondary)
+                                        } else if GoogleDriveSyncManager.shared.isChecking {
+                                            Text("Checking")
+                                                .foregroundStyle(.secondary)
                                         } else {
                                             Text("Empty")
                                                 .foregroundStyle(.secondary)
@@ -160,10 +163,18 @@ struct SyncView: View {
                                 }
                             }
                             
-                            Button("Sync Now") {
+                            Button {
                                 GoogleDriveSyncManager.shared.attachDismissed = false
                                 Task {
                                     await GoogleDriveSyncManager.shared.sync()
+                                }
+                            } label: {
+                                HStack {
+                                    Text("Sync Now")
+                                    Spacer()
+                                    if GoogleDriveSyncManager.shared.isChecking {
+                                        ProgressView()
+                                    }
                                 }
                             }
                             .disabled(GoogleDriveSyncManager.shared.isSyncing)
@@ -324,7 +335,11 @@ struct SyncQueueView: View {
         }
         .overlay {
             if queue.isEmpty {
-                ContentUnavailableView("All Books Synced", systemImage: "checkmark.icloud")
+                if GoogleDriveSyncManager.shared.isChecking {
+                    ProgressView("Checking for Changes")
+                } else {
+                    ContentUnavailableView("All Books Synced", systemImage: "checkmark.icloud")
+                }
             }
         }
         .navigationTitle("Queue")

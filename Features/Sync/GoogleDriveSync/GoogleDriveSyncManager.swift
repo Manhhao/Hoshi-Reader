@@ -134,6 +134,7 @@ final class GoogleDriveSyncManager {
     private var waiting: [CheckedContinuation<Void, Never>] = []
     
     var isSyncing: Bool { stateTask != nil || fileTransferTask != nil }
+    var isChecking: Bool { isSyncing && progress == nil }
     
     var queue: [QueueItem] {
         var queue = transfers
