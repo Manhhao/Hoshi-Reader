@@ -155,6 +155,16 @@ private struct BookLoadFailedView: View {
     }
 }
 
+struct ReaderSheetSizing: PresentationSizing {
+    let container: CGSize
+    
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        var size = FormPresentationSizing.form.proposedSize(for: root, context: context)
+        size.height = container.width > container.height ? container.height : container.height * 0.8
+        return size
+    }
+}
+
 struct ReaderView: View {
     @Environment(\.dismissReader) private var dismissReader
     @Environment(\.readerViewController) private var readerViewController
@@ -622,10 +632,11 @@ struct ReaderView: View {
             case .appearance:
                 AppearanceView(userConfig: userConfig, showDismiss: true)
                     .presentationDetents([.medium])
+                    .presentationSizing(ReaderSheetSizing(container: size))
                     .preferredColorScheme(readerTheme)
             case .contents:
                 ContentsSheet(viewModel: viewModel, readerTheme: readerTheme, backgroundColor: readerBackgroundColor)
-                    .presentationSizing(ContentsSheetSizing(container: size))
+                    .presentationSizing(ReaderSheetSizing(container: size))
             case .statistics:
                 StatisticsSheet(viewModel: viewModel)
                     .presentationDetents([.medium, .large])
@@ -636,6 +647,7 @@ struct ReaderView: View {
                     viewModel.activeSheet = nil
                 }
                 .presentationDetents([.medium])
+                .presentationSizing(ReaderSheetSizing(container: size))
             }
         }
         .task(id: viewModel.isTracking) {

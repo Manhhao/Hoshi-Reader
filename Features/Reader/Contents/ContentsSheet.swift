@@ -23,16 +23,6 @@ enum ContentsTab: CaseIterable, Identifiable {
     }
 }
 
-struct ContentsSheetSizing: PresentationSizing {
-    let container: CGSize
-    
-    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
-        var size = FormPresentationSizing.form.proposedSize(for: root, context: context)
-        size.height = container.width > container.height ? container.height : container.height * 0.8
-        return size
-    }
-}
-
 struct ContentsSheet: View {
     @Bindable var viewModel: ReaderViewModel
     let readerTheme: ColorScheme
