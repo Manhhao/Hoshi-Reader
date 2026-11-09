@@ -44,9 +44,10 @@ struct TtuConverter {
         let staticData = try JSONDecoder().decode(StaticData.self, from: Data(contentsOf: temp.appendingPathComponent("staticdata.json")))
         let folderName = BookStorage.sanitizeFileName(staticData.title)
         let destinationFolder = directory.appendingPathComponent(folderName)
-        if FileManager.default.fileExists(atPath: destinationFolder.path(percentEncoded: false)) {
+        if BookStorage.loadMetadata(root: destinationFolder) != nil {
             return destinationFolder
         }
+        try BookStorage.delete(at: destinationFolder)
         try FileManager.default.createDirectory(at: destinationFolder, withIntermediateDirectories: true)
         
         let epubURL = destinationFolder

@@ -375,7 +375,9 @@ final class SyncStorage {
     
     func deleteBook(key: String) throws {
         let root = try SyncStorage.bookDirectory(folder: key)
-        try StatisticsStorage.archive(BookStorage.loadMetadata(root: root)!)
+        if let metadata = BookStorage.loadMetadata(root: root) {
+            try StatisticsStorage.archive(metadata)
+        }
         let archive = try SyncStorage.bookDirectory(folder: key, archived: true)
         let stored = !StatisticsStorage.load(root: archive).values.contains { $0.value != nil }
         
