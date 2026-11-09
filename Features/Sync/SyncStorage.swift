@@ -377,7 +377,7 @@ final class SyncStorage {
         let root = try SyncStorage.bookDirectory(folder: key)
         try StatisticsStorage.archive(BookStorage.loadMetadata(root: root)!)
         let archive = try SyncStorage.bookDirectory(folder: key, archived: true)
-        let stored = StatisticsStorage.load(root: archive).isEmpty
+        let stored = !StatisticsStorage.load(root: archive).values.contains { $0.value != nil }
         
         var record = state.books[key]!
         if stored, !record.attached, !GoogleDriveSyncManager.shared.enabled {
@@ -525,7 +525,7 @@ final class SyncStorage {
     }
     
     static func hasData() throws -> Bool {
-        try bookDirectories().contains { root in
+        try BookStorage.loadShelfList().values.contains { $0.value != nil } || bookDirectories().contains { root in
             if root.deletingLastPathComponent().lastPathComponent == "statistics_archive" {
                 return StatisticsStorage.load(root: root).values.contains { $0.value != nil }
             }
