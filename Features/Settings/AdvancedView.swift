@@ -33,14 +33,6 @@ struct AdvancedView: View {
                 }
                 
                 NavigationLink {
-                    AnkiConnectView()
-                } label: {
-                    Label("AnkiConnect", systemImage: "app.connected.to.app.below.fill")
-                }
-            }
-            
-            Section {
-                NavigationLink {
                     BackupView()
                 } label: {
                     Label("Backup", systemImage: "externaldrive")

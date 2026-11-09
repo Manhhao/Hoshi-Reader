@@ -32,7 +32,25 @@ struct AnkiView: View {
                         Text("Fetch decks and models from Anki", tableName: "Dictionaries")
                     }
                 }
-                if !ankiManager.useAnkiConnect && ankiManager.isConnected {
+                NavigationLink {
+                    AnkiConnectView()
+                } label: {
+                    LabeledContent {
+                        if ankiManager.useAnkiConnect {
+                            Text(ankiConnectReachabilityStatus)
+                        }
+                    } label: {
+                        Text("AnkiConnect", tableName: "Dictionaries")
+                    }
+                }
+            } footer: {
+                if !ankiManager.isConnected {
+                    Text("AnkiMobile or an AnkiConnect instance is required to mine words.", tableName: "Dictionaries")
+                }
+            }
+            
+            if !ankiManager.useAnkiConnect && ankiManager.isConnected {
+                Section {
                     NavigationLink {
                         AnkiSyncView()
                     } label: {
@@ -44,17 +62,8 @@ struct AnkiView: View {
                     }
                     .badge(syncManager.issueCount)
                     .badgeProminence(.increased)
-                }
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    if !ankiManager.isConnected {
-                        Text("AnkiMobile or an AnkiConnect instance is required to mine words.", tableName: "Dictionaries")
-                    }
-                    if ankiManager.useAnkiConnect {
-                        Text("AnkiConnect Status: \(ankiConnectReachabilityStatus)", tableName: "Dictionaries")
-                    } else if ankiManager.isConnected {
-                        Text("Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries.", tableName: "Dictionaries")
-                    }
+                } footer: {
+                    Text("Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries.", tableName: "Dictionaries")
                 }
             }
             
@@ -91,8 +100,32 @@ struct AnkiView: View {
                 }
                 
                 Section {
+                    Picker(selection: Binding(
+                        get: { ankiManager.ankiConnectConfig?.duplicateScope ?? .collection },
+                        set: { value in
+                            ankiManager.ankiConnectConfig?.duplicateScope = value
+                            ankiManager.save()
+                        }
+                    )) {
+                        Text("Collection", tableName: "Dictionaries").tag(DuplicateScope.collection)
+                        Text("Deck", tableName: "Dictionaries").tag(DuplicateScope.deck)
+                        Text("Deck Root", tableName: "Dictionaries").tag(DuplicateScope.deckroot)
+                    } label: {
+                        Text("Duplicate Scope", tableName: "Dictionaries")
+                    }
+                    
+                    Toggle(isOn: Binding(
+                        get: { ankiManager.ankiConnectConfig?.checkAllModels ?? false },
+                        set: { value in
+                            ankiManager.ankiConnectConfig?.checkAllModels = value
+                            ankiManager.save()
+                        }
+                    )) {
+                        Text("Check All Models", tableName: "Dictionaries")
+                    }
+                    
                     Toggle(isOn: $ankiManager.allowDupes) {
-                        Text("Allow Duplicates", tableName: "Dictionaries")
+                        Text("Allow Adding Duplicates", tableName: "Dictionaries")
                     }
                     .onChange(of: ankiManager.allowDupes) { _, _ in ankiManager.save() }
                     
@@ -100,19 +133,16 @@ struct AnkiView: View {
                         Text("Disable Show Notes Button", tableName: "Dictionaries")
                     }
                     .onChange(of: ankiManager.disableShowNotes) { _, _ in ankiManager.save() }
-                    
-                    Toggle(isOn: $ankiManager.compactGlossaries) {
-                        Text("Compact Glossaries", tableName: "Dictionaries")
-                    }
-                    .onChange(of: ankiManager.compactGlossaries) { _, _ in ankiManager.save() }
-                    
+                } header: {
+                    Text("Duplicates", tableName: "Dictionaries")
+                }
+                
+                Section {
                     NavigationLink {
                         AnkiAdvancedView()
                     } label: {
                         Text("Advanced", tableName: "Dictionaries")
                     }
-                } header: {
-                    Text("Settings", tableName: "Dictionaries")
                 }
             }
         }

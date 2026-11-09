@@ -34,6 +34,11 @@ struct AnkiAdvancedView: View {
                     }
                 }
                 
+                Toggle(isOn: $ankiManager.compactGlossaries) {
+                    Text("Compact Glossaries", tableName: "Dictionaries")
+                }
+                .onChange(of: ankiManager.compactGlossaries) { _, _ in ankiManager.save() }
+                
                 Toggle(isOn: Binding(
                     get: { ankiManager.showAllHandlebars },
                     set: { ankiManager.showAllHandlebars = $0; ankiManager.save() }

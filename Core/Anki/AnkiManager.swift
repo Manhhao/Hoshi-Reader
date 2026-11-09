@@ -82,6 +82,8 @@ class AnkiManager {
             }
         }
     }
+    var ankiConnectError: String?
+    var isLocalNetworkDenied = false
     
     static let wordAddedNotification = Notification.Name("hoshiWordAdded")
     static let ankiConnectNotification = Notification.Name("hoshiAnkiConnect")
@@ -121,9 +123,15 @@ class AnkiManager {
         do {
             _ = try await ankiConnectRequest(action: "version")
             isAnkiConnectReachable = true
+            ankiConnectError = nil
+            isLocalNetworkDenied = false
             save()
         } catch {
             isAnkiConnectReachable = false
+            isLocalNetworkDenied = (error as NSError).description.contains("Local network prohibited")
+            ankiConnectError = isLocalNetworkDenied
+                ? String(localized: "Allow Hoshi Reader to access the local network in Settings.", table: "Dictionaries")
+                : error.localizedDescription
         }
     }
     

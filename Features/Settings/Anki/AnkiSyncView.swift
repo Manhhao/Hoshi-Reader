@@ -209,30 +209,6 @@ struct AnkiSyncView: View {
                 Text("Last Updated", tableName: "Dictionaries")
             }
             
-            Picker(selection: Binding(
-                get: { ankiManager.ankiConnectConfig?.duplicateScope ?? .collection },
-                set: { value in
-                    ankiManager.ankiConnectConfig?.duplicateScope = value
-                    ankiManager.save()
-                }
-            )) {
-                Text("Collection", tableName: "Dictionaries").tag(DuplicateScope.collection)
-                Text("Deck", tableName: "Dictionaries").tag(DuplicateScope.deck)
-                Text("Deck Root", tableName: "Dictionaries").tag(DuplicateScope.deckroot)
-            } label: {
-                Text("Duplicate Scope", tableName: "Dictionaries")
-            }
-            
-            Toggle(isOn: Binding(
-                get: { ankiManager.ankiConnectConfig?.checkAllModels ?? false },
-                set: { value in
-                    ankiManager.ankiConnectConfig?.checkAllModels = value
-                    ankiManager.save()
-                }
-            )) {
-                Text("Check All Models", tableName: "Dictionaries")
-            }
-            
             if isLoggedIn {
                 Button {
                     Task { await syncManager.update(force: true) }
