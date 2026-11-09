@@ -371,6 +371,11 @@ struct PopupView: View {
         .frame(width: layout.width, height: layout.height)
     }
     
+    private func transition(for layout: PopupLayout) -> AnyTransition {
+        .scale(scale: 0.9, anchor: UnitPoint(x: layout.position.x / screenSize.width, y: layout.position.y / screenSize.height))
+        .combined(with: .opacity)
+    }
+    
     var body: some View {
         if #available(iOS 26, *), !userConfig.popupDisableTransparency {
             GlassEffectContainer {
@@ -390,6 +395,7 @@ struct PopupView: View {
                         )
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.2), lineWidth: 1))
                         .position(layout.position)
+                        .transition(transition(for: layout))
                 }
             }
         }
@@ -540,5 +546,23 @@ struct PopupView: View {
         """
         
         return (content, entries)
+    }
+}
+
+extension Animation {
+    static var popupOpen: Animation {
+        if #available(iOS 26, *), !UserConfig.shared.popupDisableTransparency {
+            .default.speed(2.2)
+        } else {
+            .smooth(duration: 0.15)
+        }
+    }
+    
+    static var popupClose: Animation {
+        if #available(iOS 26, *), !UserConfig.shared.popupDisableTransparency {
+            .default.speed(2.4)
+        } else {
+            .easeIn(duration: 0.1)
+        }
     }
 }

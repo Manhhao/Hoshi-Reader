@@ -344,7 +344,7 @@ struct DictionarySearchView: View {
         popups.append(popup)
         
         if let firstResult = lookupResults.first {
-            withAnimation(.default.speed(2.2)) {
+            withAnimation(.popupOpen) {
                 popups = popups.map {
                     var p = $0
                     if p.id == popup.id {
@@ -373,7 +373,7 @@ struct DictionarySearchView: View {
     private func closePopups() {
         guard !popups.isEmpty else { return }
         let popupIds = Set(popups.map(\.id))
-        withAnimation(.default.speed(2.4)) {
+        withAnimation(.popupClose) {
             popups = popups.map {
                 var p = $0
                 p.showPopup = false
@@ -387,7 +387,7 @@ struct DictionarySearchView: View {
     private func closeChildPopups(parent: Int) {
         let popupIds = Set(popups.dropFirst(parent + 1).map(\.id))
         guard !popupIds.isEmpty else { return }
-        withAnimation(.default.speed(2.4)) {
+        withAnimation(.popupClose) {
             popups = popups.map {
                 var p = $0
                 if popupIds.contains(p.id) {
