@@ -831,7 +831,7 @@ class AnkiManager {
         syncUsername = config.syncUsername ?? ""
         
         cardFormats = config.cardFormats ?? []
-        if cardFormats.isEmpty, let legacy = try? JSONDecoder().decode(LegacyAnkiFields.self, from: data) {
+        if config.cardFormats == nil, let legacy = try? JSONDecoder().decode(LegacyAnkiFields.self, from: data) {
             cardFormats = [AnkiCardFormat(
                 id: UUID(),
                 name: "Default",
