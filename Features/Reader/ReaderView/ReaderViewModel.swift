@@ -244,6 +244,10 @@ class ReaderViewModel {
             getCurrentIndex: { [weak self] in
                 self?.index ?? 0
             },
+            chapterTitle: { [weak self] cue in
+                guard let self, let start = spineRange(cue.chapterIndex)?.start else { return nil }
+                return chapterTitles[chapterBounds(at: start + cue.start).start]
+            },
             onPlayback: { [weak self] in
                 guard self?.syncAudioBook == true else { return }
                 self?.scheduleAutoExport()

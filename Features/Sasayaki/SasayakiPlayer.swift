@@ -125,6 +125,8 @@ class SasayakiPlayer {
     var interruptionObserver: NSObjectProtocol?
     var audioURL: URL?
     var artwork: MPMediaItemArtwork?
+    var audioChapters: [(start: Double, title: String)] = []
+    var chapter: String?
     
     var hasAudio: Bool { player != nil }
     var hasMatch: Bool { matchData != nil }
@@ -134,13 +136,15 @@ class SasayakiPlayer {
     let bridge: WebViewBridge
     let loadChapter: (Int) -> Void
     let getCurrentIndex: () -> Int
+    let chapterTitle: (SasayakiMatch) -> String?
     let onPlayback: () -> Void
     
-    init(rootURL: URL, bridge: WebViewBridge, loadChapter: @escaping (Int) -> Void, getCurrentIndex: @escaping () -> Int, onPlayback: @escaping () -> Void) {
+    init(rootURL: URL, bridge: WebViewBridge, loadChapter: @escaping (Int) -> Void, getCurrentIndex: @escaping () -> Int, chapterTitle: @escaping (SasayakiMatch) -> String?, onPlayback: @escaping () -> Void) {
         self.rootURL = rootURL
         self.bridge = bridge
         self.loadChapter = loadChapter
         self.getCurrentIndex = getCurrentIndex
+        self.chapterTitle = chapterTitle
         self.onPlayback = onPlayback
         self.bookMetadata = BookStorage.loadMetadata(root: rootURL)
         
@@ -384,6 +388,8 @@ class SasayakiPlayer {
         duration = 0
         stopPlaybackTime = nil
         artwork = nil
+        audioChapters = []
+        chapter = nil
         
         clearDisplayedCue()
         if let center = nowPlayingSession?.remoteCommandCenter {
@@ -525,6 +531,7 @@ class SasayakiPlayer {
         }
         
         updateCue(for: seconds)
+        updateChapter()
     }
     
     private func seek(seconds: Double, startPlayback: Bool = false, updateCue: Bool = true, stopPlaybackTime: Double? = nil) {
@@ -813,6 +820,18 @@ class SasayakiPlayer {
     
     private func setupArtwork(from asset: AVAsset) {
         Task {
+            var chapters: [(start: Double, title: String)] = []
+            for group in (try? await asset.loadChapterMetadataGroups(bestMatchingPreferredLanguages: Locale.preferredLanguages)) ?? [] {
+                let item = AVMetadataItem.metadataItems(from: group.items, filteredByIdentifier: .commonIdentifierTitle).first
+                if let title = try? await item?.load(.stringValue) {
+                    chapters.append((group.timeRange.start.seconds, title))
+                }
+            }
+            await MainActor.run { [chapters] in
+                audioChapters = chapters
+                updateChapter()
+            }
+            
             let metadata = try? await asset.load(.metadata)
             let artworkItem = AVMetadataItem
                 .metadataItems(from: metadata ?? [], filteredByIdentifier: .commonIdentifierArtwork)
@@ -834,6 +853,13 @@ class SasayakiPlayer {
         }
     }
     
+    private func updateChapter() {
+        let chapter = audioChapters.last { $0.start <= currentTime }?.title ?? currentCue.flatMap(chapterTitle)
+        guard chapter != self.chapter else { return }
+        self.chapter = chapter
+        updateNowPlayingInfo()
+    }
+    
     private func updateNowPlayingInfo() {
         guard let item = player?.currentItem else { return }
         
@@ -841,6 +867,9 @@ class SasayakiPlayer {
         
         if let title = bookMetadata?.displayTitle {
             info[MPMediaItemPropertyTitle] = title
+        }
+        if let chapter {
+            info[MPMediaItemPropertyArtist] = chapter
         }
         if let artwork = artwork {
             info[MPMediaItemPropertyArtwork] = artwork
