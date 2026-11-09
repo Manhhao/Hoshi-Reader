@@ -201,10 +201,7 @@ class BookshelfViewModel {
         var sections: [ShelfSection] = []
         
         if showReading {
-            let reading = books.filter {
-                let p = progress(for: $0)
-                return p > 0 && p < 0.999
-            }
+            let reading = books.filter { progress(for: $0) > 0 && !isFinished($0) }
             if !reading.isEmpty {
                 sections.append(ShelfSection(
                     shelf: BookShelf(name: "Reading", bookIds: []),

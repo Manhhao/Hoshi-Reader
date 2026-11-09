@@ -144,7 +144,7 @@ struct BookCover: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if !isSelecting, let progress, progress >= 0.999 {
+            if !isSelecting, let progress, book.isCompleted || progress >= 0.999 {
                 checkmark(color: Color(white: 0.6))
                     .padding(6)
             }
