@@ -68,6 +68,12 @@ struct SasayakiMatchView: View {
                         }
                         .disabled(fileURL == nil)
                     }
+                } footer: {
+                    if useAudio {
+                        Text("Transcription can take a while depending on your device. You can pause to use a partial transcription and resume later.")
+                    } else {
+                        Text("Select a pre-generated **.srt** file matching the audiobook.")
+                    }
                 }
                 
                 if let errorMessage = viewModel.sasayakiError {
@@ -101,8 +107,8 @@ struct SasayakiMatchView: View {
             .safeAreaInset(edge: .top, spacing: 12) {
                 if canTranscribe {
                     Picker("", selection: $useAudio) {
-                        Text("Subtitles").tag(false)
                         Text("Transcription").tag(true)
+                        Text("Subtitles").tag(false)
                     }
                     .pickerStyle(.segmented)
                     .disabled(isMatching)
@@ -135,9 +141,7 @@ struct SasayakiMatchView: View {
                 if canTranscribe, let url = viewModel.loadSasayakiAudioURL(book: book) {
                     audioURL = url
                 }
-                if isMatching {
-                    useAudio = true
-                }
+                useAudio = canTranscribe
             }
             .onDisappear {
                 viewModel.pauseSasayakiTranscription()
