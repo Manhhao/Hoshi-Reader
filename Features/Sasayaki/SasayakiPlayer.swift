@@ -641,7 +641,14 @@ class SasayakiPlayer {
         
         let lookupTime = time - delay
         guard let cue = timeline.cue(at: lookupTime) else {
+            let next = timeline.cue(at: lookupTime + 0.15)
+            if let next, next.id == currentCue?.id {
+                return
+            }
             clearDisplayedCue()
+            if let next, let image = pauseImage(before: next) {
+                beginImagePause(image: image, resume: next)
+            }
             return
         }
         
@@ -649,9 +656,7 @@ class SasayakiPlayer {
             return
         }
         
-        if isPlaying, autoScroll, hasPlayedOnce, imagePause,
-           let prev = lastCue, (cue.chapterIndex, cue.start) > (prev.chapterIndex, prev.start),
-           let image = imageBetween(prev, cue) {
+        if let image = pauseImage(before: cue) {
             beginImagePause(image: image, resume: cue)
             return
         }
@@ -680,10 +685,12 @@ class SasayakiPlayer {
         bridge.send(.clearSasayakiCue)
     }
     
-    private func imageBetween(_ prev: SasayakiMatch, _ next: SasayakiMatch) -> SasayakiImage? {
-        matchData?.images.first { image in
+    private func pauseImage(before cue: SasayakiMatch) -> SasayakiImage? {
+        guard isPlaying, autoScroll, hasPlayedOnce, imagePause,
+              let prev = lastCue, (cue.chapterIndex, cue.start) > (prev.chapterIndex, prev.start) else { return nil }
+        return matchData?.images.first { image in
             (image.chapterIndex, image.offset) >= (prev.chapterIndex, prev.start + prev.length) &&
-            (image.chapterIndex, image.offset) <= (next.chapterIndex, next.start)
+            (image.chapterIndex, image.offset) <= (cue.chapterIndex, cue.start)
         }
     }
     
@@ -709,6 +716,9 @@ class SasayakiPlayer {
             return
         }
         imageResumeCue = nil
+        if currentTime > resume.startTime + delay {
+            player?.seek(to: CMTime(seconds: resume.startTime + delay, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        }
         if resume.chapterIndex == getCurrentIndex() {
             displayCue(resume, reveal: autoScroll && hasPlayedOnce)
             startPlayback()
