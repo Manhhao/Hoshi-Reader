@@ -63,6 +63,7 @@ final class ReaderViewController: UIViewController {
     private let infoPlaceholder = ReaderInfoPlaceholder()
     private let infoContainer = ReaderInfoContainer()
     private var infoEdge: UIInteraction?
+    private let infoEdgeExtender = UILabel()
     private lazy var infoWidth = infoPlaceholder.widthAnchor.constraint(equalToConstant: 0)
     private lazy var infoHeight = infoPlaceholder.heightAnchor.constraint(equalToConstant: 0)
     private let titleView = UIStackView()
@@ -124,6 +125,7 @@ final class ReaderViewController: UIViewController {
         if #available(iOS 26.0, *) {
             infoContainer.frame = view.bounds
             infoContainer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            infoContainer.addSubview(infoEdgeExtender)
             infoContainer.addSubview(infoLabel)
             view.addSubview(infoContainer)
             let edge = UIScrollEdgeElementContainerInteraction()
@@ -257,6 +259,7 @@ final class ReaderViewController: UIViewController {
         
         let length = ReaderScrubber.length(width: bounds.width, expanded: false)
         let track = CGRect(x: bounds.midX - length / 2, y: trackY - ReaderScrubber.height / 2, width: length, height: ReaderScrubber.height)
+        infoEdgeExtender.frame = scrubberContainer.convert(track, to: infoContainer).offsetBy(dx: 0, dy: -40)
         scrubberContainer.hitRect = !barsShown ? .zero : scrubbing ? scrubber.view.frame : track.insetBy(dx: -12, dy: min(0, (track.height - 44) / 2))
     }
     
