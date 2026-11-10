@@ -96,7 +96,10 @@ final class AnkiSyncClient {
         if try check(response, redirect: retry) {
             return try await send(method, body: body, retry: false)
         }
-        return try Self.decompress(data)
+        guard let result = try? Self.decompress(data) else {
+            throw AnkiSyncError.invalidResponse
+        }
+        return result
     }
     
     private func urlRequest(_ method: String, body: Data) throws -> URLRequest {
@@ -211,6 +214,7 @@ enum AnkiSyncError: LocalizedError, Equatable {
     case server(Int)
     case message(String)
     case zstd
+    case invalidResponse
     case legacyBackup
     
     var errorDescription: String? {
@@ -220,6 +224,7 @@ enum AnkiSyncError: LocalizedError, Equatable {
         case .server(let status): String(localized: "Sync server error (\(status))")
         case .message(let message): message
         case .zstd: String(localized: "Failed to decompress database")
+        case .invalidResponse: String(localized: "Invalid response")
         case .legacyBackup: String(localized: "This backup uses the legacy format. In Anki, export again with 'Support older Anki versions' turned off.")
         }
     }

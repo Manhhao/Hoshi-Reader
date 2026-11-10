@@ -109,7 +109,7 @@ struct AnkiSyncView: View {
             Text("Sync Server", tableName: "Dictionaries")
         } footer: {
             if let errorMessage = syncManager.errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                Text(verbatim: errorMessage)
                     .foregroundStyle(.red)
             }
         }
@@ -170,7 +170,7 @@ struct AnkiSyncView: View {
             Text("Sync Server", tableName: "Dictionaries")
         } footer: {
             if let loginError {
-                Label(loginError, systemImage: "exclamationmark.triangle.fill")
+                Text(verbatim: loginError)
                     .foregroundStyle(.red)
             }
         }
@@ -188,7 +188,7 @@ struct AnkiSyncView: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 if let importError {
-                    Label(importError, systemImage: "exclamationmark.triangle.fill")
+                    Text(verbatim: importError)
                         .foregroundStyle(.red)
                 }
                 Text("Importing a .colpkg backup from Anki will allow Hoshi Reader to check for duplicates without a sync server. It's recommended to do this periodically to reduce drift.", tableName: "Dictionaries")
