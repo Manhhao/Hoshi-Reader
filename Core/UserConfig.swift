@@ -452,6 +452,15 @@ class UserConfig {
         }
     }
     
+    var linkLocalAudio: Bool {
+        didSet {
+            UserDefaults.standard.set(linkLocalAudio, forKey: "linkLocalAudio")
+            if !linkLocalAudio {
+                LocalFileServer.shared.setLinkedAudio(nil)
+            }
+        }
+    }
+    
     var audioEnableAutoplay: Bool {
         didSet { UserDefaults.standard.set(audioEnableAutoplay, forKey: "audioEnableAutoplay") }
     }
@@ -698,6 +707,7 @@ class UserConfig {
             self.audioSources = [UserConfig.defaultAudioSource]
         }
         self.enableLocalAudio = defaults.object(forKey: "enableLocalAudio") as? Bool ?? false
+        self.linkLocalAudio = defaults.object(forKey: "linkLocalAudio") as? Bool ?? false
         self.audioEnableAutoplay = defaults.object(forKey: "audioEnableAutoplay") as? Bool ?? false
         self.audioPlaybackMode = defaults.string(forKey: "audioPlaybackMode")
             .flatMap(AudioPlaybackMode.init) ?? .interrupt
