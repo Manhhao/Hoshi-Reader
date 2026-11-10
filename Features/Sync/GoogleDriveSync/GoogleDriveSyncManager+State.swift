@@ -139,6 +139,9 @@ extension GoogleDriveSyncManager {
                 throw AttachPending()
             }
         }
+        if cache.root.isEmpty {
+            try store.removeDeletionRecords()
+        }
         cache.root = layout.root
         cache.stateFolder = layout.state
         cache.bookFolder = layout.books

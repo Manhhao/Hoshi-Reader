@@ -107,6 +107,11 @@ final class SyncStorage {
         if liveShelves.count != shelves.count {
             try BookStorage.saveShelfList(liveShelves)
         }
+        let orders = BookStorage.loadShelfOrders()
+        let liveOrders = orders.filter { $0.value.value != nil }
+        if liveOrders.count != orders.count {
+            try BookStorage.saveShelfOrders(liveOrders)
+        }
         
         try save()
         for root in cleared {
