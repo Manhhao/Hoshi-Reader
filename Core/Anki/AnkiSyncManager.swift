@@ -34,10 +34,6 @@ final class AnkiSyncManager {
     var notesState: NotesState?
     var queuedMedia = 0
     
-    var issueCount: Int {
-        isExpired ? 1 : 0
-    }
-    
     let notesURL: URL
     let pendingURL: URL
     let mediaDirectory: URL

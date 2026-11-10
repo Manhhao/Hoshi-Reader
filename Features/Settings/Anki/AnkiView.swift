@@ -60,8 +60,6 @@ struct AnkiView: View {
                             Text("Collection", tableName: "Dictionaries")
                         }
                     }
-                    .badge(syncManager.issueCount)
-                    .badgeProminence(.increased)
                 } footer: {
                     Text("Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries.", tableName: "Dictionaries")
                 }
