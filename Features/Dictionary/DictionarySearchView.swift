@@ -94,17 +94,11 @@ struct DictionarySearchView: View {
                     onTapOutside: closePopups,
                     onRedirect: { query in
                         closePopups()
-                        withAnimation {
-                            backCount += 1
-                            forwardCount = 0
-                        }
+                        setHistoryCounts(back: backCount + 1, forward: 0)
                         clozeOffset = lastQuery.hasSuffix(query) ? lastQuery.utf16.count - query.utf16.count : nil
                     },
                     onKanjiRedirect: {
-                        withAnimation {
-                            backCount += 1
-                            forwardCount = 0
-                        }
+                        setHistoryCounts(back: backCount + 1, forward: 0)
                     },
                     scrollViewBounces: true,
                     onScrollViewOffsetChanged: { newOffset in
@@ -210,10 +204,13 @@ struct DictionarySearchView: View {
         .toolbar {
             if backCount > 0 || forwardCount > 0 {
                 ToolbarItemGroup(placement: .bottomBar) {
-                    Button("Back", systemImage: "chevron.left", action: goBack)
-                        .disabled(backCount == 0)
-                    Button("Forward", systemImage: "chevron.right", action: goForward)
-                        .disabled(forwardCount == 0)
+                    if #available(iOS 26, *) {
+                        historyButtons
+                    } else {
+                        HStack(spacing: 28) {
+                            historyButtons
+                        }
+                    }
                     Spacer()
                 }
             }
@@ -281,10 +278,7 @@ struct DictionarySearchView: View {
     private func runLookup() {
         closePopups()
         clozeOffset = nil
-        withAnimation {
-            backCount = 0
-            forwardCount = 0
-        }
+        setHistoryCounts(back: 0, forward: 0)
         
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         lastQuery = trimmed
@@ -354,6 +348,25 @@ struct DictionarySearchView: View {
             return String(firstResult.matched).count
         }
         return nil
+    }
+    
+    @ViewBuilder
+    private var historyButtons: some View {
+        Button("Back", systemImage: "chevron.left", action: goBack)
+            .disabled(backCount == 0)
+        Button("Forward", systemImage: "chevron.right", action: goForward)
+            .disabled(forwardCount == 0)
+    }
+    
+    private func setHistoryCounts(back: Int, forward: Int) {
+        var animation: Animation?
+        if #available(iOS 26, *) {
+            animation = .default
+        }
+        withAnimation(animation) {
+            backCount = back
+            forwardCount = forward
+        }
     }
     
     private func goBack() {
