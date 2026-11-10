@@ -769,9 +769,9 @@ class ReaderViewModel {
             clearSelection: false,
             sasayakiCue: cue
         )
-        popups.append(popup)
         
         if let firstResult = lookupResults.first {
+            popups.append(popup)
             if sasayakiPlayer.isPlaying {
                 if autoPause {
                     sasayakiPlayer.togglePlayback()

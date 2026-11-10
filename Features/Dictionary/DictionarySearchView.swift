@@ -339,9 +339,9 @@ struct DictionarySearchView: View {
             isFullWidth: isFullWidth,
             clearSelection: false
         )
-        popups.append(popup)
         
         if let firstResult = lookupResults.first {
+            popups.append(popup)
             withAnimation(.popupOpen) {
                 popups = popups.map {
                     var p = $0
