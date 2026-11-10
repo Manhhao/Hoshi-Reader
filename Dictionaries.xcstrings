@@ -647,6 +647,17 @@
         }
       }
     },
+    "Fetch decks and models from AnkiMobile" : {
+      "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 AnkiMobile 导入牌组和笔记类型"
+          }
+        }
+      }
+    },
     "Fetch from Anki?" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
       "localizations" : {
@@ -985,6 +996,17 @@
         }
       }
     },
+    "Replaces AnkiMobile callbacks with AnkiConnect requests. This requires running AnkiConnect on a separate device and is not needed if you want to mine cards to AnkiMobile." : {
+      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制卡模式将由 AnkiMobile 替换为 AnkiConnect。此功能需要在另一台设备上运行 AnkiConnect，如果你使用 AnkiMobile 制卡则无需开启。"
+          }
+        }
+      }
+    },
     "Reset" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
       "localizations" : {
@@ -1184,17 +1206,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将下载以下词典的最新版本（33 MB）：\nJMdict（词条）\nJMnedict（词条）\nJiten（词频）"
-          }
-        }
-      }
-    },
-    "This will replace AnkiMobile callbacks with AnkiConnect requests." : {
-      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "制卡模式将由 AnkiMobile 替换为 AnkiConnect。"
           }
         }
       }

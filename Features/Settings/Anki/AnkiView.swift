@@ -29,7 +29,11 @@ struct AnkiView: View {
                     Button {
                         confirmFetch = true
                     } label: {
-                        Text("Fetch decks and models from Anki", tableName: "Dictionaries")
+                        if ankiManager.useAnkiConnect {
+                            Text("Fetch decks and models from Anki", tableName: "Dictionaries")
+                        } else {
+                            Text("Fetch decks and models from AnkiMobile", tableName: "Dictionaries")
+                        }
                     }
                 }
                 NavigationLink {

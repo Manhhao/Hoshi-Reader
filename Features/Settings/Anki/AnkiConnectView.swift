@@ -20,7 +20,7 @@ struct AnkiConnectView: View {
                 }
                 .onChange(of: ankiManager.useAnkiConnect) { _, _ in ankiManager.save() }
             } footer: {
-                Text("This will replace AnkiMobile callbacks with AnkiConnect requests.", tableName: "Dictionaries")
+                Text("Replaces AnkiMobile callbacks with AnkiConnect requests. This requires running AnkiConnect on a separate device and is not needed if you want to mine cards to AnkiMobile.", tableName: "Dictionaries")
             }
             if ankiManager.useAnkiConnect {
                 Section {
