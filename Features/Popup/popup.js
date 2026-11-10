@@ -977,9 +977,8 @@ function renderStructuredContent(parent, node, language = null, dictName = null,
             } else {
                 const i = node.href.indexOf('?');
                 const query = i < 0 ? null : new URLSearchParams(node.href.slice(i + 1)).get('query');
-                const count = query ? await webkit.messageHandlers.lookupRedirect.postMessage(query) : 0;
-                if (count > 0) {
-                    redirect(count);
+                if (query) {
+                    lookupRedirect(query);
                 }
             }
         };
@@ -1770,10 +1769,21 @@ function createGlossarySection(dictName, contents, isFirst, entryIdx) {
 const backStack = [];
 const forwardStack = [];
 
-function redirect(count, scrollTop = 0) {
+async function lookupRedirect(query, scrollTop = 0) {
+    let resume;
+    renderPause = new Promise(r => resume = r);
+    const { count, entries } = await webkit.messageHandlers.lookupRedirect.postMessage(query);
+    resume();
+    if (count) {
+        redirect(count, scrollTop, entries);
+    }
+    return entries[0];
+}
+
+function redirect(count, scrollTop = 0, entries) {
     backStack.push(snapshot());
     forwardStack.length = 0;
-    window.lookupEntries = undefined;
+    window.lookupEntries = entries;
     window.entryCount = count;
     audioUrls = {};
     audioLists = {};
@@ -1955,6 +1965,7 @@ window.addEventListener('resize', () => {
 document.addEventListener('toggle', () => requestAnimationFrame(reportButtonRects), true);
 
 let renderGeneration = 0;
+let renderPause = null;
 
 window.renderPopup = function() {
     const generation = ++renderGeneration;
@@ -1966,6 +1977,10 @@ window.renderPopup = function() {
     (async () => {
         let frameStart = performance.now();
         for (let idx = 0; idx < window.entryCount; idx++) {
+            await renderPause;
+            if (generation !== renderGeneration) {
+                return;
+            }
             window.lookupEntries ??= [];
             if (!window.lookupEntries[idx]) {
                 const entries = await webkit.messageHandlers.getEntries.postMessage({
@@ -2019,6 +2034,10 @@ window.renderPopup = function() {
             const dictNames = Object.keys(grouped);
             glossarySections.classList.toggle('single-section', dictNames.length === 1);
             for (let dictIdx = 0; dictIdx < dictNames.length; dictIdx++) {
+                await renderPause;
+                if (generation !== renderGeneration) {
+                    return;
+                }
                 glossarySections.appendChild(createGlossarySection(dictNames[dictIdx], grouped[dictNames[dictIdx]], dictIdx === 0, idx));
                 if (performance.now() - frameStart > 8) {
                     scheduleMasonry();

@@ -27,18 +27,16 @@ struct DictionarySearchView: View {
             return span;
         }));
         
-        container.addEventListener('click', async (e) => {
+        container.addEventListener('pointerup', async (e) => {
             const index = e.target.dataset.index;
             if (index === undefined) {
                 return;
             }
             const start = Number(index);
-            const count = await webkit.messageHandlers.lookupRedirect.postMessage(chars.slice(start).join(''));
-            if (!count) {
+            const entry = await lookupRedirect(chars.slice(start).join(''), document.scrollingElement.scrollTop);
+            if (!entry) {
                 return;
             }
-            const [entry] = await webkit.messageHandlers.getEntries.postMessage({ start: 0, count: 1 });
-            redirect(count, document.scrollingElement.scrollTop);
             const length = [...entry.matched].length;
             [...container.children].forEach((span, i) => {
                 span.classList.toggle('matched', i >= start && i < start + length);

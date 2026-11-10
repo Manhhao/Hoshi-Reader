@@ -570,7 +570,7 @@ struct PopupWebView: UIViewRepresentable {
                 if !entries.isEmpty {
                     parent.onRedirect?(query)
                 }
-                return (entries.count, nil)
+                return (["count": entries.count, "entries": Array(entries.prefix(4))], nil)
             }
             if message.name == "kanjiRedirect", let kanji = message.body as? String {
                 let data = LookupEngine.shared.queryKanji(kanji)
