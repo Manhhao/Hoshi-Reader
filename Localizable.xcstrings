@@ -2793,12 +2793,6 @@
         }
       }
     },
-    "References the file rather than copying it into Hoshi Reader. Long-press the file and enable **Keep Downloaded** if it's stored on iCloud." : {
-
-    },
-    "Remove Reference" : {
-
-    },
     "Rename" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
       "localizations" : {
@@ -3804,9 +3798,6 @@
           }
         }
       }
-    },
-    "Use File in Place" : {
-
     },
     "Use Sepia as Light Theme" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",

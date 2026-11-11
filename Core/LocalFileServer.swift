@@ -25,7 +25,6 @@ class LocalFileServer {
     private var coverData: Data?
     private var sasayakiAudioData: Data?
     private var localAudioEnabled = false
-    private var linkedAudioURL: URL?
     
     private static let sourceDisplayNames = [
         "nhk16": "NHK16 %@",
@@ -43,25 +42,7 @@ class LocalFileServer {
     private static let emptyAudioResponse = Data(#"{"type":"audioSourceList","audioSources":[]}"#.utf8)
     private static let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     
-    private init() {
-        var isStale = false
-        if let bookmark = UserDefaults.standard.data(forKey: "localAudioBookmark"),
-           let url = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil, bookmarkDataIsStale: &isStale),
-           url.startAccessingSecurityScopedResource() {
-            linkedAudioURL = url
-        }
-    }
-    
-    var localAudioDbURL: URL {
-        linkedAudioURL ?? (try! BookStorage.getAppDirectory().appendingPathComponent(Self.localAudioPath))
-    }
-    
-    func setLinkedAudio(_ url: URL?) {
-        linkedAudioURL?.stopAccessingSecurityScopedResource()
-        _ = url?.startAccessingSecurityScopedResource()
-        linkedAudioURL = url
-        UserDefaults.standard.set(try? url?.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil), forKey: "localAudioBookmark")
-    }
+    private init() {}
     
     private func katakanaToHiragana(_ text: String) -> String {
         let scalars = text.unicodeScalars.map { scalar -> UnicodeScalar in
@@ -214,7 +195,7 @@ class LocalFileServer {
         let term = request.query["term"] ?? ""
         let rawReading = request.query["reading"] ?? ""
         let reading = katakanaToHiragana(rawReading)
-        let dbURL = localAudioDbURL
+        let dbURL = try! BookStorage.getAppDirectory().appendingPathComponent(Self.localAudioPath)
         
         var db: OpaquePointer?
         sqlite3_open_v2(dbURL.path(percentEncoded: false), &db, SQLITE_OPEN_READONLY, nil)
@@ -303,7 +284,7 @@ class LocalFileServer {
         
         let source = String(parts.first ?? "")
         let file = String(parts[1]).removingPercentEncoding
-        let dbURL = localAudioDbURL
+        let dbURL = try! BookStorage.getAppDirectory().appendingPathComponent(Self.localAudioPath)
         
         var db: OpaquePointer?
         sqlite3_open_v2(dbURL.path(percentEncoded: false), &db, SQLITE_OPEN_READONLY, nil)

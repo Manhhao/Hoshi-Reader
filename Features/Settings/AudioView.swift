@@ -81,26 +81,12 @@ struct AudioView: View {
             Section {
                 Toggle("Enable", isOn: $userConfig.enableLocalAudio)
                 if userConfig.enableLocalAudio {
-                    VStack {
-                        Toggle("Use File in Place", isOn: $userConfig.linkLocalAudio)
-                        Text("References the file rather than copying it into Hoshi Reader. Long-press the file and enable **Keep Downloaded** if it's stored on iCloud.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .disabled(importedSize != nil && !userConfig.linkLocalAudio)
                     Button("Import") {
                         isImporting = true
                     }
                     if let importedSize {
-                        Button(role: .destructive) {
+                        Button("Delete android.db (\(importedSize))", role: .destructive) {
                             deleteAudioDb()
-                        } label: {
-                            if userConfig.linkLocalAudio {
-                                Text("Remove Reference")
-                            } else {
-                                Text("Delete android.db (\(importedSize))")
-                            }
                         }
                     }
                 }
@@ -114,17 +100,9 @@ struct AudioView: View {
             isPresented: $isImporting,
             allowedContentTypes: [UTType(filenameExtension: "db")!]
         ) { result in
-            if !userConfig.linkLocalAudio {
-                importAudioDb(result: result)
-            } else if let url = try? result.get() {
-                LocalFileServer.shared.setLinkedAudio(url)
-                calcAudioDbSize()
-            }
+            importAudioDb(result: result)
         }
         .onAppear {
-            calcAudioDbSize()
-        }
-        .onChange(of: userConfig.linkLocalAudio) {
             calcAudioDbSize()
         }
         .navigationTitle("Audio")
@@ -136,11 +114,7 @@ struct AudioView: View {
     }()
     
     private func deleteAudioDb() {
-        if userConfig.linkLocalAudio {
-            LocalFileServer.shared.setLinkedAudio(nil)
-        } else {
-            try? BookStorage.delete(at: audioDbURL)
-        }
+        try? BookStorage.delete(at: audioDbURL)
         importedSize = nil
     }
     
@@ -155,7 +129,7 @@ struct AudioView: View {
     }
     
     private func calcAudioDbSize() {
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: LocalFileServer.shared.localAudioDbURL.path(percentEncoded: false)),
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: audioDbURL.path(percentEncoded: false)),
               let size = attributes[.size] as? Int64 else {
             importedSize = nil
             return
