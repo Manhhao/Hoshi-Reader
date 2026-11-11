@@ -154,6 +154,15 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             endSelection(animated: true)
         })
     }]))
+    private lazy var markItem: UIBarButtonItem = {
+        let item = UIBarButtonItem(title: String(localized: "Mark"), image: UIImage(systemName: "checkmark.circle"), menu: UIMenu(children: [UIDeferredMenuElement.uncached { [unowned self] completion in
+            completion(markActions(selection.books) { [unowned self] in
+                endSelection(animated: true)
+            })
+        }]))
+        item.preferredMenuElementOrder = .fixed
+        return item
+    }()
     private lazy var deleteItem = UIBarButtonItem(primaryAction: UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash")) { [unowned self] _ in
         confirm(String(localized: "Delete \(selection.books.count) book(s)?"), actions: deleteActions(selection.books) { [unowned self] in
             endSelection(animated: true)
@@ -228,7 +237,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             }
         }
         
-        toolbarItems = [moveItem, .flexibleSpace(), deleteItem]
+        toolbarItems = [moveItem, markItem, .flexibleSpace(), deleteItem]
         navigationItem.leftItemsSupplementBackButton = true
         updateNavigationItems(animated: false)
         updateRefreshControl()
@@ -563,6 +572,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     
     private func updateEditItems() {
         moveItem.isEnabled = !selection.books.isEmpty
+        markItem.isEnabled = !selection.books.isEmpty
         deleteItem.isEnabled = !selection.books.isEmpty
         
         let title = shelfBooks.isSubset(of: selection.books) ? String(localized: "Deselect All") : String(localized: "Select All")
@@ -873,27 +883,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
             })
         }
         
-        let canMarkRead = (book.characterCount ?? 0) > 0 || FileManager.default.fileExists(atPath: try! BookStorage.getBooksDirectory().appendingPathComponent(book.folder).appendingPathComponent(FileNames.bookinfo).path)
-        let read = if book.isCompleted {
-            UIAction(title: String(localized: "Completion Date"), image: UIImage(systemName: "calendar")) { [unowned self] _ in
-                presentCompletionSheet(book)
-            }
-        } else {
-            UIAction(title: String(localized: "Read"), image: UIImage(systemName: "checkmark"), attributes: canMarkRead ? [] : .disabled) { [unowned self] _ in
-                presentCompletionSheet(book)
-            }
-        }
-        
-        children.append(UIMenu(title: String(localized: "Mark"), image: UIImage(systemName: "checkmark.circle"), children: [
-            read,
-            UIAction(title: String(localized: "Unread"), image: UIImage(systemName: "xmark"), attributes: viewModel.canMarkUnread(book: book) ? [] : .disabled) { [unowned self] _ in
-                confirm(String(localized: "Mark Unread?"), message: String(localized: "This will reset the bookmark and statistics for \"\(book.displayTitle)\"."), actions: [
-                    UIAlertAction(title: String(localized: "Mark Unread"), style: .destructive) { [unowned self] _ in
-                        viewModel.markUnread(book: book)
-                    }
-                ], from: cell)
-            }
-        ]))
+        children.append(UIMenu(title: String(localized: "Mark"), image: UIImage(systemName: "checkmark.circle"), children: markActions([book], from: cell)))
         
         children.append(UIAction(title: String(localized: "Rename"), image: UIImage(systemName: "character.cursor.ibeam.ja")) { [unowned self] _ in
             prompt(String(localized: "Rename"), placeholder: String(localized: "Title"), text: book.displayTitle, action: String(localized: "Save")) { [unowned self] title in
@@ -914,6 +904,33 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         })
         
         return UIMenu(children: children)
+    }
+    
+    private func markActions(_ books: Set<BookMetadata>, from view: UIView? = nil, completion: @escaping () -> Void = {}) -> [UIMenuElement] {
+        let readable = books.filter { !$0.isCompleted && (($0.characterCount ?? 0) > 0 || FileManager.default.fileExists(atPath: try! BookStorage.getBooksDirectory().appendingPathComponent($0.folder).appendingPathComponent(FileNames.bookinfo).path)) }
+        let unreadable = books.filter(viewModel.canMarkUnread)
+        let read = if books.count == 1, books.first!.isCompleted {
+            UIAction(title: String(localized: "Completion Date"), image: UIImage(systemName: "calendar")) { [unowned self] _ in
+                presentCompletionSheet(Array(books), completion: completion)
+            }
+        } else {
+            UIAction(title: String(localized: "Read"), image: UIImage(systemName: "checkmark"), attributes: readable.isEmpty ? .disabled : []) { [unowned self] _ in
+                presentCompletionSheet(Array(readable), completion: completion)
+            }
+        }
+        let message = unreadable.count == 1 ? String(localized: "This will reset the bookmark and statistics for \"\(unreadable.first!.displayTitle)\".") : String(localized: "This will reset the bookmark and statistics for \(unreadable.count) books.")
+        
+        return [
+            read,
+            UIAction(title: String(localized: "Unread"), image: UIImage(systemName: "xmark"), attributes: unreadable.isEmpty ? .disabled : []) { [unowned self] _ in
+                confirm(String(localized: "Mark Unread?"), message: message, actions: [
+                    UIAlertAction(title: String(localized: "Mark Unread"), style: .destructive) { [unowned self] _ in
+                        unreadable.forEach { viewModel.markUnread(book: $0) }
+                        completion()
+                    }
+                ], from: view)
+            }
+        ]
     }
     
     private func deleteActions(_ books: Set<BookMetadata>, completion: @escaping () -> Void = {}) -> [UIAlertAction] {
@@ -950,18 +967,21 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         )
     }
     
-    private func presentCompletionSheet(_ book: BookMetadata) {
-        let sheet = CompletionDateSheet(book: book) { [unowned self] result in
+    private func presentCompletionSheet(_ books: [BookMetadata], completion: @escaping () -> Void) {
+        let sheet = CompletionDateSheet(books: books) { [unowned self] result in
             dismiss(animated: true)
             guard let result else { return }
-            if book.isCompleted {
-                viewModel.setCompleted(result.value, book: book)
-            } else {
-                viewModel.markRead(book: book, completed: result.value)
+            for book in books {
+                if book.isCompleted {
+                    viewModel.setCompleted(result.value, book: book)
+                } else {
+                    viewModel.markRead(book: book, completed: result.value)
+                }
+                if result.remove, book.epub != nil {
+                    viewModel.removeEPUB(book)
+                }
             }
-            if result.remove {
-                viewModel.removeEPUB(book)
-            }
+            completion()
         }
         let controller = UIHostingController(rootView: sheet.environment(userConfig))
         controller.modalPresentationStyle = .formSheet
@@ -1011,50 +1031,62 @@ private struct ShelfCellContent: View {
 
 private struct CompletionDateSheet: View {
     @Environment(UserConfig.self) private var userConfig
-    let book: BookMetadata
+    let books: [BookMetadata]
     let onDone: ((value: Int64, remove: Bool)?) -> Void
     @State private var date: Date
     @State private var unknown: Bool
     @State private var remove = false
+    private let book: BookMetadata?
     private let size: String?
     
-    init(book: BookMetadata, onDone: @escaping ((value: Int64, remove: Bool)?) -> Void) {
-        self.book = book
+    init(books: [BookMetadata], onDone: @escaping ((value: Int64, remove: Bool)?) -> Void) {
+        self.books = books
         self.onDone = onDone
-        _date = State(initialValue: book.completionDate ?? .now)
-        _unknown = State(initialValue: book.isCompleted && book.completionDate == nil)
-        size = book.epub
-            .flatMap { try? BookStorage.getBooksDirectory().appendingPathComponent(book.folder).appendingPathComponent($0).resourceValues(forKeys: [.fileSizeKey]).fileSize }
-            .map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }
+        book = books.count == 1 ? books[0] : nil
+        _date = State(initialValue: book?.completionDate ?? .now)
+        _unknown = State(initialValue: book.map { $0.isCompleted && $0.completionDate == nil } ?? false)
+        let sizes = books.compactMap { book in
+            book.epub.flatMap { try? BookStorage.getBooksDirectory().appendingPathComponent(book.folder).appendingPathComponent($0).resourceValues(forKeys: [.fileSizeKey]).fileSize }
+        }
+        size = sizes.isEmpty ? nil : ByteCountFormatter.string(fromByteCount: Int64(sizes.reduce(0, +)), countStyle: .file)
     }
     
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 14) {
-                        BookCover(book: book)
-                            .frame(width: 48)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(book.displayTitle)
-                                .font(.system(size: 16))
-                                .lineLimit(2)
-                            if let author = book.author, !author.isEmpty {
-                                Text(author)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
+                    if let book {
+                        HStack(spacing: 14) {
+                            BookCover(book: book)
+                                .frame(width: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(book.displayTitle)
+                                    .font(.system(size: 16))
+                                    .lineLimit(2)
+                                if let author = book.author, !author.isEmpty {
+                                    Text(author)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
                             }
                         }
+                        .padding(.vertical, 4)
+                    } else {
+                        Text("\(books.count) books")
+                            .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 4)
                 }
                 
                 if let size {
                     Section {
                         Toggle(isOn: $remove) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Delete EPUB")
+                                if books.count == 1 {
+                                    Text("Delete EPUB")
+                                } else {
+                                    Text("Delete EPUBs")
+                                }
                                 Group {
                                     if userConfig.enableSync && userConfig.syncProvider == .gdrive {
                                         Text("Frees \(size) on this device and on Google Drive.")

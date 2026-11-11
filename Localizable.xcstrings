@@ -1402,6 +1402,9 @@
     "Delete EPUB" : {
 
     },
+    "Delete EPUBs" : {
+
+    },
     "Delete Everywhere" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3603,6 +3606,9 @@
 
     },
     "This will reset the bookmark and statistics for \"%@\"." : {
+
+    },
+    "This will reset the bookmark and statistics for %lld books." : {
 
     },
     "Time" : {
