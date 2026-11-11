@@ -105,9 +105,11 @@ struct BookCover: View {
     var progress: Double? = nil
     var isSelecting: Bool = false
     var isSelected: Bool = false
+    @State private var coverWidth: CGFloat = 0
     
     private let coverAspectRatio: CGFloat = 0.709
     private let shape = RoundedRectangle(cornerRadius: PageBlock.cornerRadius, style: .continuous)
+    private var shadowScale: CGFloat { min(1, coverWidth / 120) }
     
     var body: some View {
         VStack(spacing: 8) {
@@ -131,6 +133,7 @@ struct BookCover: View {
     private var cover: some View {
         PageBlockLayout(scale: displayScale) {
             front
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { coverWidth = $0 }
                 .background {
                     pages
                 }
@@ -191,7 +194,7 @@ struct BookCover: View {
         ZStack {
             PageBlock(face: .silhouette, scale: displayScale)
                 .fill(gray(0.8, 0.26))
-                .shadow(color: .black.opacity(0.4), radius: 8, y: 4)
+                .shadow(color: .black.opacity(0.4), radius: 8 * shadowScale, y: 4 * shadowScale)
             PageBlock(face: .side, scale: displayScale)
                 .fill(gray(0.94, 0.6))
             PageBlock(face: .bottom, scale: displayScale)
@@ -238,7 +241,7 @@ nonisolated private struct PageBlock: Shape {
     let scale: CGFloat
     
     static func depth(width: CGFloat, scale: CGFloat) -> CGFloat {
-        CGFloat(max(4, Int(width * 0.015 * scale / 2) * 2)) / scale
+        CGFloat(max(4, Int((width * 0.02 * scale / 2).rounded()) * 2)) / scale
     }
     
     func path(in rect: CGRect) -> Path {
