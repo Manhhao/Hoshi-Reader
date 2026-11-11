@@ -155,12 +155,9 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         })
     }]))
     private lazy var deleteItem = UIBarButtonItem(primaryAction: UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash")) { [unowned self] _ in
-        confirm(String(localized: "Delete \(selection.books.count) book(s)?"), actions: [
-            UIAlertAction(title: String(localized: "Delete"), style: .destructive) { [unowned self] _ in
-                viewModel.deleteBooks(selection.books)
-                endSelection(animated: true)
-            }
-        ])
+        confirm(String(localized: "Delete \(selection.books.count) book(s)?"), actions: deleteActions(selection.books) { [unowned self] in
+            endSelection(animated: true)
+        })
     })
     private lazy var selectAllItem = UIBarButtonItem()
     
@@ -913,27 +910,33 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
         }
         
         children.append(UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { [unowned self] _ in
-            var actions: [UIAlertAction] = []
-            
-            if userConfig.enableSync && userConfig.syncProvider == .gdrive {
-                if book.epub != nil, SyncStorage.shared.state.books[book.folder]?.files[.epub]?.value != nil {
-                    actions.append(UIAlertAction(title: String(localized: "Delete Local"), style: .default) { [unowned self] _ in
-                        viewModel.deleteLocalBook(book)
-                    })
-                }
-                actions.append(UIAlertAction(title: String(localized: "Delete Everywhere"), style: .destructive) { [unowned self] _ in
-                    viewModel.deleteBook(book)
-                })
-            } else {
-                actions.append(UIAlertAction(title: String(localized: "Delete"), style: .destructive) { [unowned self] _ in
-                    viewModel.deleteBook(book)
-                })
-            }
-            
-            confirm(String(localized: "Delete \"\(book.displayTitle)\"?"), actions: actions, from: cell)
+            confirm(String(localized: "Delete \"\(book.displayTitle)\"?"), actions: deleteActions([book]), from: cell)
         })
         
         return UIMenu(children: children)
+    }
+    
+    private func deleteActions(_ books: Set<BookMetadata>, completion: @escaping () -> Void = {}) -> [UIAlertAction] {
+        guard userConfig.enableSync && userConfig.syncProvider == .gdrive else {
+            return [UIAlertAction(title: String(localized: "Delete"), style: .destructive) { [unowned self] _ in
+                viewModel.deleteBooks(books)
+                completion()
+            }]
+        }
+        
+        var actions: [UIAlertAction] = []
+        let local = books.filter { $0.epub != nil && SyncStorage.shared.state.books[$0.folder]?.files[.epub]?.value != nil }
+        if !local.isEmpty {
+            actions.append(UIAlertAction(title: String(localized: "Delete Local"), style: .default) { [unowned self] _ in
+                local.forEach(viewModel.deleteLocalBook)
+                completion()
+            })
+        }
+        actions.append(UIAlertAction(title: String(localized: "Delete Everywhere"), style: .destructive) { [unowned self] _ in
+            viewModel.deleteBooks(books)
+            completion()
+        })
+        return actions
     }
     
     private func sync(_ book: BookMetadata, direction: TtuSyncDirection?) {
