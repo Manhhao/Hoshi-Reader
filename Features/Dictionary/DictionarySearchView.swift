@@ -183,6 +183,10 @@ struct DictionarySearchView: View {
                     onClear: {
                         searchHistory = []
                         saveSearchHistory()
+                    },
+                    onDelete: { term in
+                        searchHistory.removeAll { $0.term == term }
+                        saveSearchHistory()
                     }
                 )
             }
@@ -457,7 +461,8 @@ fileprivate struct SearchHistoryView: View {
     let entries: [SearchHistoryEntry]
     let onSelect: (String) -> Void
     let onClear: () -> Void
-    
+    let onDelete: (String) -> Void
+
     private static let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
@@ -480,53 +485,59 @@ fileprivate struct SearchHistoryView: View {
     
     var body: some View {
         let sections = sections
-        ScrollView {
-            LazyVStack {
-                ForEach(sections, id: \.day) { section in
-                    let isFirst = section.day == sections.first?.day
-                    Section {
-                        ForEach(section.terms, id: \.self) { term in
-                            Button {
-                                onSelect(term)
+        List {
+            ForEach(sections, id: \.day) { section in
+                let isFirst = section.day == sections.first?.day
+                Section {
+                    HStack {
+                        Text(Self.dayFormatter.string(from: section.day))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        if isFirst {
+                            Button("Clear", action: onClear)
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .padding(.top, isFirst ? 4 : 12)
+                    .padding(.bottom, 4)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 25, bottom: 0, trailing: 25))
+                    .listRowSeparator(.hidden)
+                    ForEach(section.terms, id: \.self) { term in
+                        Button {
+                            onSelect(term)
+                        } label: {
+                            HStack {
+                                Image(systemName: "magnifyingglass")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 15, height: 15)
+                                    .foregroundStyle(.secondary)
+                                Text(term)
+                                    .font(.subheadline)
+                                    .padding(.leading, 10)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24))
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                onDelete(term)
                             } label: {
-                                HStack {
-                                    Image(systemName: "magnifyingglass")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 15, height: 15)
-                                        .foregroundStyle(.secondary)
-                                    Text(term)
-                                        .font(.subheadline)
-                                        .padding(.leading, 10)
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 24)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            
-                            Divider()
-                                .padding(.horizontal, 25)
-                        }
-                    } header: {
-                        HStack {
-                            Text(Self.dayFormatter.string(from: section.day))
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            if isFirst {
-                                Button("Clear", action: onClear)
-                                    .foregroundStyle(.primary)
+                                Label("Delete", systemImage: "trash")
                             }
                         }
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 25)
-                        .padding(.top, isFirst ? 4 : 12)
                     }
                 }
             }
         }
-        .background(Color(uiColor: .systemBackground))
+        .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .environment(\.defaultMinListRowHeight, 0)
     }
 }
 
