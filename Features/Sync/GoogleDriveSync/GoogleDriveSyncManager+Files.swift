@@ -409,7 +409,9 @@ extension GoogleDriveSyncManager {
         }
         if fileType == .epub {
             await Task.detached {
-                try? BookStorage.processBookInfo(document: BookStorage.loadEpub(destination), root: root)
+                let extracted = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                defer { try? FileManager.default.removeItem(at: extracted) }
+                try? BookStorage.processBookInfo(document: BookStorage.loadEpub(destination, into: extracted), root: root)
             }.value
         }
         let relative = "Books/" + (record.deleted ? "statistics_archive/" : "") + root.lastPathComponent + "/" + fileName

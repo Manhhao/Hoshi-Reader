@@ -315,7 +315,10 @@ nonisolated struct BookStorage {
         try? FileManager.default.removeItem(at: tempDirectory)
         try FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
         
-        let destination = tempDirectory.appendingPathComponent(path.deletingPathExtension().lastPathComponent)
+        return try loadEpub(path, into: tempDirectory.appendingPathComponent(path.deletingPathExtension().lastPathComponent))
+    }
+    
+    static func loadEpub(_ path: URL, into destination: URL) throws -> EPUBDocument {
         try FileManager.default.unzipItem(at: path, to: destination)
         
         let parser = EPUBParser()

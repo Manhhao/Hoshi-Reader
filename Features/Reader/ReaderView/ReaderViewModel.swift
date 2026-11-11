@@ -78,7 +78,7 @@ class ReaderLoaderViewModel {
         }
         
         let info = BookStorage.loadBookInfo(root: root)
-        if info == nil {
+        if info == nil || info!.chapterInfo.count < doc.spine.items.filter({ doc.manifest.items[$0.idref] != nil }).count {
             try? BookStorage.processBookInfo(document: doc, root: root)
         } else if info?.imagePages == nil {
             let processed = BookProcessor.process(document: doc)
