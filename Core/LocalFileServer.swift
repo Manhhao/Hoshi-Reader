@@ -219,7 +219,7 @@ class LocalFileServer {
                     ELSE 2
                 END AS rank FROM entries
                 WHERE (expression = ? OR reading = ?) AND file LIKE '%.mp3'
-                ORDER BY rank, \(sortOrder), reading;
+                ORDER BY rank, \(sortOrder), reading IS NULL, reading;
                 """
         }
         
