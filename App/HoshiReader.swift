@@ -25,12 +25,11 @@ struct HoshiReaderApp: App {
     private func startup() async {
         TokenStorage.clearOldKeys()
         await Task.detached(priority: .userInitiated) {
-            BookStorage.migrateFromDocuments()
-            BookStorage.migrateBooks()
         }.value
         didFinishLaunch = true
         _ = DictionaryManager.shared
-        _ = GoogleDriveHandler.shared
+        _ = TtuDriveHandler.shared
+        _ = GoogleDriveSyncManager.shared
         WebViewPreloader.shared.warmup()
     }
     
@@ -49,6 +48,7 @@ struct HoshiReaderApp: App {
                 }
             }
             .environment(userConfig)
+            .modifier(SyncAttachAlert(active: didFinishLaunch && scenePhase == .active))
             .preferredColorScheme(userConfig.theme == .custom ? userConfig.uiTheme.colorScheme : (userConfig.theme == .sepia && userConfig.sepiaInvertInDark ? nil : userConfig.theme.colorScheme))
             .task {
                 await startup()
@@ -56,6 +56,7 @@ struct HoshiReaderApp: App {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 switch phase {
                 case .active:
+                    GoogleDriveSyncManager.shared.start()
                     LocalFileServer.shared.endBackgroundTask()
                     Task { @MainActor in
                         LocalFileServer.shared.setAudioServer(enabled: userConfig.enableLocalAudio)
@@ -63,7 +64,17 @@ struct HoshiReaderApp: App {
                     if userConfig.autoUpdateDictionaries {
                         DictionaryManager.shared.autoUpdateDictionaries()
                     }
+                    if !AnkiManager.shared.useAnkiConnect {
+                        Task {
+                            await AnkiSyncManager.shared.checkLogin()
+                            await AnkiSyncManager.shared.flushMedia()
+                            await AnkiSyncManager.shared.update()
+                        }
+                    }
                 case .background:
+                    Task {
+                        await GoogleDriveSyncManager.shared.pause()
+                    }
                     LocalFileServer.shared.startBackgroundTask()
                 default:
                     break
@@ -95,9 +106,11 @@ struct HoshiReaderApp: App {
                 AnkiManager.shared.fetch()
             } else if url.host == "ankiSuccess" {
                 LocalFileServer.shared.clearMedia()
-                if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                   let expression = components.queryItems?.first(where: { $0.name == "expression" })?.value {
-                    AnkiManager.shared.addWord(expression)
+                let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                if let expression = queryItems.first(where: { $0.name == "expression" })?.value,
+                   let deck = queryItems.first(where: { $0.name == "deck" })?.value,
+                   let noteType = queryItems.first(where: { $0.name == "type" })?.value {
+                    AnkiManager.shared.noteAdded(word: expression, deck: deck, noteType: noteType)
                 }
             } else if url.host == "search" {
                 let components = URLComponents(url: url, resolvingAgainstBaseURL: false)

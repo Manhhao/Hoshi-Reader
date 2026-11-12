@@ -1,33 +1,74 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "{selected-glossary} Fallback" : {
-
-    },
-    "Add Format" : {
-
-    },
-    "Address" : {
-      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+    "{popup-selection-text} Fallback" : {
+      "comment" : "Context: Settings > Anki > Advanced. Fallback field value used when no text is selected in the popup while mining. Keep the {popup-selection-text} placeholder unchanged.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "地址"
+            "value" : "{popup-selection-text} 默认值"
+          }
+        }
+      }
+    },
+    "{selected-glossary} Fallback" : {
+      "comment" : "Context: Settings > Anki > Advanced. Fallback field value used when no dictionary glossary is selected for mining. Keep the {selected-glossary} placeholder unchanged.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{selected-glossary} 默认值"
+          }
+        }
+      }
+    },
+    "%lld media files haven't been uploaded yet and will be discarded." : {
+
+    },
+    "Account" : {
+
+    },
+    "Add Format" : {
+      "comment" : "Context: Settings > Anki. Each card format stores its own icon, deck, note type, field mappings, and tags for mining.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加预设"
           }
         }
       }
     },
     "Advanced" : {
-
+      "comment" : "Context: Settings > Anki. Navigation link and title for advanced field and dictionary settings.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级"
+          }
+        }
+      }
     },
-    "Allow Duplicates" : {
+    "Allow Adding Duplicates" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许重复"
+            "value" : "允许添加重复卡片"
+          }
+        }
+      }
+    },
+    "Allow Hoshi Reader to access the local network in Settings." : {
+      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请在“设置”中允许 Hoshi Reader 访问本地网络。"
           }
         }
       }
@@ -56,6 +97,7 @@
     },
     "AnkiConnect Status: %@" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -86,10 +128,39 @@
         }
       }
     },
+    "Arranges glossaries in two columns. Only recommended when used with full-width or on larger screens." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将释义分为两栏显示。建议仅在启用全宽显示或使用较大屏幕时开启。"
+          }
+        }
+      }
+    },
     "Ascending" : {
-
+      "comment" : "Context: Settings > Dictionaries > Settings > Lookup. Sort lookup results by frequency; ascending and descending use the selected frequency dictionary.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升序"
+          }
+        }
+      }
     },
     "Auto" : {
+      "comment" : "Context: Settings > Dictionaries > Settings > Lookup. Sort lookup results by frequency; ascending and descending use the selected frequency dictionary.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        }
+      }
+    },
+    "Backup" : {
 
     },
     "Behaviour" : {
@@ -115,7 +186,15 @@
       }
     },
     "Categorize Dictionaries" : {
-
+      "comment" : "Context: Settings > Anki > Advanced. Section assigning categories to term dictionaries for glossary field mappings.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "词典分类"
+          }
+        }
+      }
     },
     "Check All Models" : {
       "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
@@ -129,10 +208,26 @@
       }
     },
     "Circle" : {
-
+      "comment" : "Context: Settings > Anki > Card Format. Shape and size of the add-card icon used for this format in dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圆形"
+          }
+        }
+      }
     },
     "Circle Small" : {
-
+      "comment" : "Context: Settings > Anki > Card Format. Shape and size of the add-card icon used for this format in dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小圆形"
+          }
+        }
+      }
     },
     "Collapse All" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -322,13 +417,37 @@
       }
     },
     "Descending" : {
-
+      "comment" : "Context: Settings > Dictionaries > Settings > Lookup. Sort lookup results by frequency; ascending and descending use the selected frequency dictionary.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降序"
+          }
+        }
+      }
     },
     "Diamond" : {
-
+      "comment" : "Context: Settings > Anki > Card Format. Shape and size of the add-card icon used for this format in dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菱形"
+          }
+        }
+      }
     },
     "Diamond Small" : {
-
+      "comment" : "Context: Settings > Anki > Card Format. Shape and size of the add-card icon used for this format in dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小菱形"
+          }
+        }
+      }
     },
     "Dictionaries" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
@@ -342,10 +461,26 @@
       }
     },
     "Disable Show Notes Button" : {
-
+      "comment" : "Context: Settings > Anki. Toggle that hides the button for viewing existing Anki notes when a lookup result is a duplicate.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏“查看笔记”按钮"
+          }
+        }
+      }
     },
     "Disabled" : {
-
+      "comment" : "Context: Settings > Dictionaries > Settings > Lookup. Sort lookup results by frequency; ascending and descending use the selected frequency dictionary.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
     },
     "Download" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
@@ -420,6 +555,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "卡片查重范围"
+          }
+        }
+      }
+    },
+    "Duplicates" : {
+      "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "查重"
           }
         }
       }
@@ -501,6 +647,17 @@
         }
       }
     },
+    "Fetch decks and models from AnkiMobile" : {
+      "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 AnkiMobile 导入牌组和笔记类型"
+          }
+        }
+      }
+    },
     "Fetch from Anki?" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
       "localizations" : {
@@ -523,7 +680,7 @@
         }
       }
     },
-    "Force Sync on adding card" : {
+    "Force Sync on Adding Card" : {
       "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
       "localizations" : {
         "zh-Hans" : {
@@ -535,7 +692,15 @@
       }
     },
     "Formats" : {
-
+      "comment" : "Context: Settings > Anki. Each card format stores its own icon, deck, note type, field mappings, and tags for mining.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制卡预设"
+          }
+        }
+      }
     },
     "Frequency" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
@@ -549,10 +714,26 @@
       }
     },
     "Frequency Dictionary" : {
-
+      "comment" : "Context: Settings > Dictionaries > Settings > Lookup. Sort lookup results by frequency; ascending and descending use the selected frequency dictionary.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "词频词典"
+          }
+        }
+      }
     },
     "Frequency Sorting" : {
-
+      "comment" : "Context: Settings > Dictionaries > Settings > Lookup. Sort lookup results by frequency; ascending and descending use the selected frequency dictionary.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "词频排序"
+          }
+        }
+      }
     },
     "Harmonic Frequency" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -566,10 +747,22 @@
       }
     },
     "Icon" : {
+      "comment" : "Context: Settings > Anki > Card Format. Shape and size of the add-card icon used for this format in dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图标"
+          }
+        }
+      }
+    },
+    "Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries." : {
 
     },
     "Import Anki Backup (Stored Words: %@)" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -579,8 +772,15 @@
         }
       }
     },
+    "Import Backup" : {
+
+    },
+    "Importing a .colpkg backup from Anki will allow Hoshi Reader to check for duplicates without a sync server. It's recommended to do this periodically to reduce drift." : {
+
+    },
     "Importing a .colpkg/.apkg backup from Anki will allow Hoshi Reader to check for duplicates immediately. It's recommended to do this periodically to reduce drift." : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -601,8 +801,19 @@
         }
       }
     },
-    "Kanji" : {
+    "Invalid username or password." : {
 
+    },
+    "Kanji" : {
+      "comment" : "Context: Settings > Dictionaries. Dictionary type picker alongside term, frequency, and pitch dictionaries.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "汉字"
+          }
+        }
+      }
     },
     "Last Update" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",
@@ -614,6 +825,21 @@
           }
         }
       }
+    },
+    "Last Updated" : {
+
+    },
+    "Log In" : {
+
+    },
+    "Log Out" : {
+
+    },
+    "Log Out?" : {
+
+    },
+    "Login expired. Log in again." : {
+
     },
     "Lookup" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -636,6 +862,12 @@
           }
         }
       }
+    },
+    "Media" : {
+
+    },
+    "Minimum Width" : {
+
     },
     "Mode" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -671,7 +903,15 @@
       }
     },
     "Name" : {
-
+      "comment" : "Context: Settings > Anki > Card Format. Text field for the user-defined format name.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
     },
     "Never" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",
@@ -717,6 +957,9 @@
         }
       }
     },
+    "Notes" : {
+
+    },
     "OK" : {
       "comment" : "Context: Shared label in dictionary, Anki, or AnkiConnect settings. Surrounding UI may be a row label, alert action, or connection status.",
       "localizations" : {
@@ -728,6 +971,20 @@
         }
       }
     },
+    "Open Settings" : {
+      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "打开设置"
+          }
+        }
+      }
+    },
+    "Password" : {
+
+    },
     "Pitch" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
       "localizations" : {
@@ -735,6 +992,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音调"
+          }
+        }
+      }
+    },
+    "Replaces AnkiMobile callbacks with AnkiConnect requests. This requires running AnkiConnect on a separate device and is not needed if you want to mine cards to AnkiMobile." : {
+      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制卡模式将由 AnkiMobile 替换为 AnkiConnect。此功能需要在另一台设备上运行 AnkiConnect，如果你使用 AnkiMobile 制卡则无需开启。"
           }
         }
       }
@@ -773,7 +1041,28 @@
       }
     },
     "Search Text" : {
+      "comment" : "Context: Settings > Dictionaries > Settings. Section and font-size control for the searched text displayed above dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查词原文"
+          }
+        }
+      }
+    },
+    "Server" : {
 
+    },
+    "Server URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "服务器地址"
+          }
+        }
+      }
     },
     "Settings" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -787,7 +1076,15 @@
       }
     },
     "Show All Handlebars" : {
-
+      "comment" : "Context: Settings > Anki > Advanced. Shows all field placeholders, including advanced glossary variants, in the card-format field-mapping menus.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示所有Handlebar"
+          }
+        }
+      }
     },
     "Show Expression Tags" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -801,10 +1098,26 @@
       }
     },
     "Square" : {
-
+      "comment" : "Context: Settings > Anki > Card Format. Shape and size of the add-card icon used for this format in dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方形"
+          }
+        }
+      }
     },
     "Square Small" : {
-
+      "comment" : "Context: Settings > Anki > Card Format. Shape and size of the add-card icon used for this format in dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小方形"
+          }
+        }
+      }
     },
     "Status: %@" : {
       "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
@@ -816,6 +1129,9 @@
           }
         }
       }
+    },
+    "Sync Server" : {
+
     },
     "Tags" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
@@ -840,7 +1156,15 @@
       }
     },
     "Text Size" : {
-
+      "comment" : "Context: Settings > Dictionaries > Settings. Section and font-size control for the searched text displayed above dictionary results.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字号"
+          }
+        }
+      }
     },
     "This will check for and install updates for these dictionaries:\n%@" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
@@ -870,7 +1194,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这将下载并自动导入汉字笔顺字体（17 MB）"
+            "value" : "将下载并自动导入汉字笔顺字体（17 MB）"
           }
         }
       }
@@ -886,19 +1210,19 @@
         }
       }
     },
-    "This will replace AnkiMobile callbacks with AnkiConnect requests." : {
-      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+    "Total" : {
+
+    },
+    "Two-Column Layout" : {
+      "comment" : "Context: Settings > Dictionaries > Settings. Toggle arranging dictionary glossaries in two columns.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "制卡模式将由 AnkiMobile 替换为 AnkiConnect。"
+            "value" : "双栏布局"
           }
         }
       }
-    },
-    "Two-Column Layout" : {
-
     },
     "Type" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
@@ -944,6 +1268,9 @@
         }
       }
     },
+    "Update Now" : {
+
+    },
     "Updates" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",
       "localizations" : {
@@ -955,6 +1282,12 @@
         }
       }
     },
+    "Upload Media" : {
+
+    },
+    "Upload Now" : {
+
+    },
     "Use AnkiConnect" : {
       "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
       "localizations" : {
@@ -965,6 +1298,12 @@
           }
         }
       }
+    },
+    "Username" : {
+
+    },
+    "Waiting to Upload" : {
+
     },
     "Weekly" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",

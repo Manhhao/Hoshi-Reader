@@ -11,10 +11,13 @@ import CHoshiDicts
 
 struct DictionarySearchView: View {
     private static let resetTextFieldScrollThreshold: CGFloat = 80
+    private static let maxSearchHistory = 1000
     
     private static let searchTextJs = """
     (function() {
-        const container = document.getElementById('search-text');
+        const container = document.createElement('div');
+        container.id = 'search-text';
+        document.getElementById('entries-container').before(container);
         const chars = [...window.searchText];
         
         container.append(...chars.map((char, index) => {
@@ -23,20 +26,17 @@ struct DictionarySearchView: View {
             span.dataset.index = index;
             return span;
         }));
-        container.classList.add('visible');
         
-        container.addEventListener('click', async (e) => {
+        container.addEventListener('pointerup', async (e) => {
             const index = e.target.dataset.index;
             if (index === undefined) {
                 return;
             }
             const start = Number(index);
-            const count = await webkit.messageHandlers.lookupRedirect.postMessage(chars.slice(start).join(''));
-            if (!count) {
+            const entry = await lookupRedirect(chars.slice(start).join(''), document.scrollingElement.scrollTop);
+            if (!entry) {
                 return;
             }
-            const [entry] = await webkit.messageHandlers.getEntries.postMessage({ start: 0, count: 1 });
-            redirect(count, document.scrollingElement.scrollTop);
             const length = [...entry.matched].length;
             [...container.children].forEach((span, i) => {
                 span.classList.toggle('matched', i >= start && i < start + length);
@@ -46,13 +46,14 @@ struct DictionarySearchView: View {
     """
     
     @Environment(UserConfig.self) private var userConfig
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var query: String = ""
     @State private var lastQuery: String = ""
-    @State private var content: String = ""
+    @State private var script: String = ""
     @State private var dictionaryStyles: [String: String] = [:]
     @State private var lookupEntries: [[String: Any]] = []
     @State private var hasAppeared = false
+    @State private var searchHistory: [SearchHistoryEntry] = []
+    @State private var isSearchPresented = false
     @State private var popups: [PopupItem] = []
     @State private var clearSelection: Bool = false
     @State private var clozeOffset: Int? = nil
@@ -66,30 +67,21 @@ struct DictionarySearchView: View {
     @State private var scrollViewInitialContentOffset: CGFloat! = nil
     @State private var scrollViewContentOffset: CGFloat! = nil
     @State private var topHeight: CGFloat = 0
+    @State private var bottomHeight: CGFloat = 0
     @FocusState private var searchFocused: Bool
     var initialQuery: String = ""
     var shouldFocus: Bool = false
-    
-    private var usesTopTabBarLayout: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
-    }
-    
-    private var tabBarInset: CGFloat {
-        usesTopTabBarLayout ? 0 : 45
-    }
     
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 PopupWebView(
-                    content: content,
+                    script: script,
                     position: .zero,
                     scale: CGFloat(userConfig.popupScale),
                     clearSelection: clearSelection,
                     dictionaryStyles: dictionaryStyles,
                     lookupEntries: lookupEntries,
-                    scanNonJapaneseText: userConfig.scanNonJapaneseText,
-                    scanLength: userConfig.scanLength,
                     backTrigger: backTrigger,
                     forwardTrigger: forwardTrigger,
                     onMine: { minedContent, formatId in
@@ -97,27 +89,16 @@ struct DictionarySearchView: View {
                     },
                     onTextSelected: {
                         closePopups()
-                        return handleTextSelection($0, maxResults: userConfig.maxResults, scanLength: userConfig.scanLength, isVertical: false, isFullWidth: false)
+                        return handleTextSelection($0, maxResults: UserConfig.shared.maxResults, scanLength: UserConfig.shared.scanLength, isVertical: false, isFullWidth: false)
                     },
                     onTapOutside: closePopups,
                     onRedirect: { query in
                         closePopups()
-                        let results = LookupEngine.shared.lookup(query, maxResults: userConfig.maxResults, scanLength: userConfig.scanLength)
-                        let entries = Self.buildLookupEntries(lookupResults: results)
-                        if !entries.isEmpty {
-                            backCount += 1
-                            forwardCount = 0
-                            clozeOffset = lastQuery.hasSuffix(query) ? lastQuery.utf16.count - query.utf16.count : nil
-                        }
-                        return entries
+                        setHistoryCounts(back: backCount + 1, forward: 0)
+                        clozeOffset = lastQuery.hasSuffix(query) ? lastQuery.utf16.count - query.utf16.count : nil
                     },
-                    onKanjiRedirect: { kanji in
-                        let data = LookupEngine.shared.queryKanji(kanji)
-                        if data != nil {
-                            backCount += 1
-                            forwardCount = 0
-                        }
-                        return data
+                    onKanjiRedirect: {
+                        setHistoryCounts(back: backCount + 1, forward: 0)
                     },
                     scrollViewBounces: true,
                     onScrollViewOffsetChanged: { newOffset in
@@ -143,42 +124,20 @@ struct DictionarySearchView: View {
                         isResettingTextField = false
                     }
                 )
-                .id(lastQuery)
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 30)
-                        .onEnded { value in
-                            let dx = value.translation.width
-                            let dy = value.translation.height
-                            
-                            guard abs(dx) > abs(dy) && abs(dy) < 20 else { return }
-                            
-                            if dx > 0 {
-                                guard backCount > 0 else { return }
-                                backTrigger.toggle()
-                                backCount -= 1
-                                forwardCount += 1
-                            } else {
-                                guard forwardCount > 0 else { return }
-                                forwardTrigger.toggle()
-                                forwardCount -= 1
-                                backCount += 1
-                            }
-                        }
-                )
                 
                 ForEach($popups) { $popup in
                     let popupId = popup.id
                     PopupView(
-                        userConfig: userConfig,
                         isVisible: $popup.showPopup,
                         selectionData: popup.currentSelection,
-                        lookupResults: popup.lookupResults,
+                        content: popup.content,
+                        lookupEntries: popup.lookupEntries,
                         dictionaryStyles: popup.dictionaryStyles,
                         screenSize: geometry.size,
                         isVertical: popup.isVertical,
                         isFullWidth: popup.isFullWidth,
                         topInset: topHeight,
-                        bottomInset: max(UIApplication.bottomSafeArea, 30) + tabBarInset,
+                        bottomInset: max(bottomHeight, 30),
                         coverURL: nil,
                         documentTitle: nil,
                         clearSelection: popup.clearSelection,
@@ -212,6 +171,26 @@ struct DictionarySearchView: View {
             }
         }
         .ignoresSafeArea()
+        .overlay {
+            if lastQuery.isEmpty && !searchHistory.isEmpty {
+                SearchHistoryView(
+                    entries: searchHistory,
+                    onSelect: { search in
+                        query = search
+                        searchFocused = false
+                        runLookup()
+                    },
+                    onClear: {
+                        searchHistory = []
+                        saveSearchHistory()
+                    },
+                    onDelete: { term in
+                        searchHistory.removeAll { $0.term == term }
+                        saveSearchHistory()
+                    }
+                )
+            }
+        }
         .safeAreaInset(edge: .top) {
             if let scrollViewInitialContentOffset {
                 SearchResetInset(
@@ -226,7 +205,22 @@ struct DictionarySearchView: View {
         }
         .navigationTitle("Dictionary")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(verbatim: ""))
+        .toolbar {
+            if backCount > 0 || forwardCount > 0 {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    if #available(iOS 26, *) {
+                        historyButtons
+                    } else {
+                        HStack(spacing: 28) {
+                            historyButtons
+                        }
+                    }
+                    Spacer()
+                }
+            }
+        }
+        .toolbar(backCount > 0 || forwardCount > 0 ? .hidden : .visible, for: .tabBar)
+        .searchable(text: $query, isPresented: $isSearchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(verbatim: ""))
         .searchFocused($searchFocused)
         .textInputAutocapitalization(.never)
         .onSubmit(of: .search) {
@@ -239,6 +233,9 @@ struct DictionarySearchView: View {
                     .onChange(of: proxy.safeAreaInsets.top, initial: true) { _, inset in
                         topHeight = inset
                     }
+                    .onChange(of: proxy.safeAreaInsets.bottom, initial: true) { _, inset in
+                        bottomHeight = inset
+                    }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { notification in
@@ -246,6 +243,11 @@ struct DictionarySearchView: View {
             field.setPreferredInputLanguage("ja")
             Task { @MainActor in
                 field.selectAll(nil)
+            }
+        }
+        .onChange(of: isSearchPresented) {
+            if !isSearchPresented && query.isEmpty {
+                runLookup()
             }
         }
         .onChange(of: shouldFocus) {
@@ -260,6 +262,7 @@ struct DictionarySearchView: View {
         .onAppear {
             if !hasAppeared {
                 hasAppeared = true
+                searchHistory = Self.loadSearchHistory()
                 
                 if !initialQuery.isEmpty {
                     query = initialQuery
@@ -279,29 +282,42 @@ struct DictionarySearchView: View {
     private func runLookup() {
         closePopups()
         clozeOffset = nil
-        backCount = 0
-        forwardCount = 0
+        setHistoryCounts(back: 0, forward: 0)
         
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         lastQuery = trimmed
         
         guard !trimmed.isEmpty else {
-            content = ""
+            script = ""
             lookupEntries = []
             dictionaryStyles = [:]
             return
         }
         
         let results = LookupEngine.shared.lookup(trimmed, maxResults: userConfig.maxResults, scanLength: userConfig.scanLength)
-        if results.isEmpty {
-            content = ""
-            lookupEntries = []
-            dictionaryStyles = [:]
-            return
-        }
-        
         let styles = LookupEngine.shared.getStyles()
-        constructHtml(results: results, styles: styles)
+        constructScript(results: results, styles: styles)
+        
+        if !results.isEmpty {
+            addToSearchHistory(trimmed)
+        }
+    }
+    
+    private func addToSearchHistory(_ term: String) {
+        searchHistory.removeAll { $0.term == term }
+        searchHistory.insert(SearchHistoryEntry(term: term, date: .now), at: 0)
+        searchHistory = Array(searchHistory.prefix(Self.maxSearchHistory))
+        saveSearchHistory()
+    }
+    
+    private func saveSearchHistory() {
+        guard let directory = try? BookStorage.getAppDirectory() else { return }
+        try? BookStorage.save(searchHistory, inside: directory, as: FileNames.searchHistory)
+    }
+    
+    private static func loadSearchHistory() -> [SearchHistoryEntry] {
+        guard let directory = try? BookStorage.getAppDirectory() else { return [] }
+        return BookStorage.load([SearchHistoryEntry].self, from: directory.appendingPathComponent(FileNames.searchHistory)) ?? []
     }
     
     private func handleTextSelection(_ selection: SelectionData, maxResults: Int, scanLength: Int,  isVertical: Bool, isFullWidth: Bool) -> Int? {
@@ -310,19 +326,21 @@ struct DictionarySearchView: View {
         for style in LookupEngine.shared.getStyles() {
             dictionaryStyles[String(style.dict_name)] = String(style.styles)
         }
+        let cache = PopupView.buildContent(lookupResults: lookupResults, userConfig: UserConfig.shared)
         let popup = PopupItem(
             showPopup: false,
             currentSelection: selection,
-            lookupResults: lookupResults,
+            content: cache.content,
+            lookupEntries: cache.lookupEntries,
             dictionaryStyles: dictionaryStyles,
             isVertical: isVertical,
             isFullWidth: isFullWidth,
             clearSelection: false
         )
-        popups.append(popup)
         
         if let firstResult = lookupResults.first {
-            withAnimation(.default.speed(2.2)) {
+            popups.append(popup)
+            withAnimation(.popupOpen) {
                 popups = popups.map {
                     var p = $0
                     if p.id == popup.id {
@@ -336,10 +354,41 @@ struct DictionarySearchView: View {
         return nil
     }
     
+    @ViewBuilder
+    private var historyButtons: some View {
+        Button("Back", systemImage: "chevron.left", action: goBack)
+            .disabled(backCount == 0)
+        Button("Forward", systemImage: "chevron.right", action: goForward)
+            .disabled(forwardCount == 0)
+    }
+    
+    private func setHistoryCounts(back: Int, forward: Int) {
+        var animation: Animation?
+        if #available(iOS 26, *) {
+            animation = .default
+        }
+        withAnimation(animation) {
+            backCount = back
+            forwardCount = forward
+        }
+    }
+    
+    private func goBack() {
+        backTrigger.toggle()
+        backCount -= 1
+        forwardCount += 1
+    }
+    
+    private func goForward() {
+        forwardTrigger.toggle()
+        forwardCount -= 1
+        backCount += 1
+    }
+    
     private func closePopups() {
         guard !popups.isEmpty else { return }
         let popupIds = Set(popups.map(\.id))
-        withAnimation(.default.speed(2.4)) {
+        withAnimation(.popupClose) {
             popups = popups.map {
                 var p = $0
                 p.showPopup = false
@@ -353,7 +402,7 @@ struct DictionarySearchView: View {
     private func closeChildPopups(parent: Int) {
         let popupIds = Set(popups.dropFirst(parent + 1).map(\.id))
         guard !popupIds.isEmpty else { return }
-        withAnimation(.default.speed(2.4)) {
+        withAnimation(.popupClose) {
             popups = popups.map {
                 var p = $0
                 if popupIds.contains(p.id) {
@@ -366,157 +415,129 @@ struct DictionarySearchView: View {
         }
     }
     
-    private func constructHtml(results: [LookupResult], styles: [DictionaryStyle]) {
+    private func constructScript(results: [LookupResult], styles: [DictionaryStyle]) {
         dictionaryStyles = [:]
         for style in styles {
             dictionaryStyles[String(style.dict_name)] = String(style.styles)
         }
-        lookupEntries = Self.buildLookupEntries(lookupResults: results)
+        let popupContent = PopupView.buildContent(lookupResults: results, userConfig: userConfig)
+        lookupEntries = popupContent.lookupEntries
         
-        let collapsedDictionaries = userConfig.collapseMode == .custom
-        ? ((try? JSONEncoder().encode(DictionaryManager.shared.collapsedDictionaries))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]") : "[]"
-        let audioSources = (try? JSONEncoder().encode(userConfig.enabledAudioSources))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        let excludedDictionaries = (try? JSONEncoder().encode(DictionaryManager.shared.excludedDictionaries))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        let scaledCSS = userConfig.customCSS.replacingOccurrences(of: #"(-?(?:\d+(?:\.\d+)?|\.\d+))px"#, with: "calc($1px * var(--popup-scale))", options: .regularExpression)
-        let customCSS = (try? JSONSerialization.data(withJSONObject: scaledCSS, options: .fragmentsAllowed))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
         let searchText = (try? JSONSerialization.data(withJSONObject: lastQuery, options: .fragmentsAllowed))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
         
-        content = """
-        <style>
-            .overlay { padding-bottom: 90px; }
-            #search-text {
-                display: none;
-                padding: calc(8px * var(--popup-scale)) 0 calc(7px * var(--popup-scale));
-                border-bottom: calc(1px * var(--popup-scale)) solid rgba(128, 128, 128, 0.4);
-                font-size: calc(\(userConfig.searchTextSize)px * var(--popup-scale));
-                line-height: 1.6;
-                white-space: pre-wrap;
-                overflow-wrap: anywhere;
-                -webkit-user-select: none;
-                -webkit-tap-highlight-color: transparent;
-            }
-            #search-text.visible { display: block; }
-            #search-text > span.matched { background-color: rgba(160, 160, 160, 0.4); }
-        </style>
-        <script>
-            window.collapseMode = "\(userConfig.collapseMode.rawValue)";
-            window.expandFirstDictionary = \(userConfig.expandFirstDictionary);
-            window.collapsedDictionaries = \(collapsedDictionaries);
-            window.twoColumnLayout = \(userConfig.twoColumnLayout);
-            window.compactGlossaries = \(userConfig.compactGlossaries);
-            window.showExpressionTags = \(userConfig.showExpressionTags);
-            window.harmonicFrequency = \(userConfig.harmonicFrequency);
-            window.deduplicatePitchAccents = \(userConfig.deduplicatePitchAccents);
-            window.compactPitchAccents = \(userConfig.compactPitchAccents);
-            window.audioSources = \(audioSources);
-            window.audioEnableAutoplay = \(userConfig.audioEnableAutoplay);
-            window.audioPlaybackMode = "\(userConfig.audioPlaybackMode.rawValue)";
-            window.needsAudio = \(AnkiManager.shared.needsAudio);
-            window.cardFormatCount = \(AnkiManager.shared.cardFormats.count);
-            window.validFormatFlags = \(AnkiManager.shared.validFormatFlags);
-            window.isAnkiConnectReachable = \(AnkiManager.shared.isAnkiConnectReachable);
-            window.excludedDictionaries = \(excludedDictionaries);
-            window.allowDupes = \(AnkiManager.shared.allowDupes);
-            window.disableShowNotes = \(AnkiManager.shared.disableShowNotes);
-            window.useAnkiConnect = \(AnkiManager.shared.useAnkiConnect);
-            window.embedMedia = \(AnkiManager.shared.embedMedia);
-            window.compactGlossariesAnki = \(AnkiManager.shared.compactGlossaries);
-            window.customCSS = \(customCSS);
+        script = popupContent.content + """
+            window.swipeThreshold = 0;
             window.searchText = \(searchText);
-        </script>
-        <div id="search-text"></div>
-        <script>\(Self.searchTextJs)</script>
-        <div id="entries-container" style="min-height: 100vh;"></div>
+            const style = document.createElement('style');
+            style.id = 'dictionary-search-style';
+            style.textContent = `
+                .overlay { padding-bottom: 90px; }
+                #entries-container { min-height: 100vh; }
+                #search-text {
+                    padding: calc(8px * var(--popup-scale)) 0 calc(7px * var(--popup-scale));
+                    border-bottom: calc(1px * var(--popup-scale)) solid rgba(128, 128, 128, 0.4);
+                    font-size: calc(\(userConfig.searchTextSize)px * var(--popup-scale));
+                    line-height: 1.6;
+                    white-space: pre-wrap;
+                    overflow-wrap: anywhere;
+                    -webkit-user-select: none;
+                    -webkit-tap-highlight-color: transparent;
+                }
+                #search-text > span.matched { background-color: rgba(160, 160, 160, 0.4); }
+            `;
+            document.head.append(style);
+            \(Self.searchTextJs)
         """
     }
+}
+
+fileprivate struct SearchHistoryEntry: Codable {
+    let term: String
+    let date: Date
+}
+
+fileprivate struct SearchHistoryView: View {
+    let entries: [SearchHistoryEntry]
+    let onSelect: (String) -> Void
+    let onClear: () -> Void
+    let onDelete: (String) -> Void
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.doesRelativeDateFormatting = true
+        return formatter
+    }()
     
-    private static func buildLookupEntries(lookupResults: [LookupResult]) -> [[String: Any]] {
-        var entries: [[String: Any]] = []
-        for result in lookupResults {
-            let expression = String(result.term.expression)
-            let reading = String(result.term.reading)
-            let matched = String(result.matched)
-            let deinflectionTrace = result.trace.reversed().map {
-                [
-                    "name": String($0.name),
-                    "description": String($0.description),
-                ]
+    private var sections: [(day: Date, terms: [String])] {
+        var sections: [(day: Date, terms: [String])] = []
+        for entry in entries {
+            let day = Calendar.current.startOfDay(for: entry.date)
+            if sections.last?.day == day {
+                sections[sections.count - 1].terms.append(entry.term)
+            } else {
+                sections.append((day, [entry.term]))
             }
-            
-            var glossaries: [[String: Any]] = []
-            for glossary in result.term.glossaries {
-                glossaries.append([
-                    "dictionary": String(glossary.dict_name),
-                    "content": String(glossary.glossary),
-                    "definitionTags": String(glossary.definition_tags),
-                    "termTags": String(glossary.term_tags),
-                ])
-            }
-            
-            var frequencies: [[String: Any]] = []
-            for frequency in result.term.frequencies {
-                var frequencyTags: [[String: Any]] = []
-                for frequencyTag in frequency.frequencies {
-                    frequencyTags.append([
-                        "value": Int(frequencyTag.value),
-                        "displayValue": String(frequencyTag.display_value),
-                    ])
-                }
-                frequencies.append([
-                    "dictionary": String(frequency.dict_name),
-                    "frequencies": frequencyTags,
-                ])
-            }
-            
-            var pitches: [[String: Any]] = []
-            for pitchEntry in result.term.pitches {
-                var accents: [[String: Any]] = []
-                var seen: Set<String> = []
-                var transcriptions: [String] = []
-                for element in pitchEntry.pitches {
-                    let pattern = String(element.pattern)
-                    guard seen.insert(pattern.isEmpty ? String(element.position) : pattern).inserted else { continue }
-                    let nasal = element.nasal.map { Int($0) }
-                    let devoice = element.devoice.map { Int($0) }
-                    let position: Any = pattern.isEmpty ? Int(element.position) : pattern
-                    accents.append([
-                        "position": position,
-                        "nasal": nasal,
-                        "devoice": devoice,
-                    ])
-                }
-                for element in pitchEntry.transcriptions {
-                    let transcription = String(element)
-                    if !transcriptions.contains(transcription) {
-                        transcriptions.append(transcription)
+        }
+        return sections
+    }
+    
+    var body: some View {
+        let sections = sections
+        List {
+            ForEach(sections, id: \.day) { section in
+                let isFirst = section.day == sections.first?.day
+                Section {
+                    HStack {
+                        Text(Self.dayFormatter.string(from: section.day))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        if isFirst {
+                            Button("Clear", action: onClear)
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .padding(.top, isFirst ? 4 : 12)
+                    .padding(.bottom, 4)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 25, bottom: 0, trailing: 25))
+                    .listRowSeparator(.hidden)
+                    ForEach(section.terms, id: \.self) { term in
+                        Button {
+                            onSelect(term)
+                        } label: {
+                            HStack {
+                                Image(systemName: "magnifyingglass")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 15, height: 15)
+                                    .foregroundStyle(.secondary)
+                                Text(term)
+                                    .font(.subheadline)
+                                    .padding(.leading, 10)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24))
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                onDelete(term)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
                     }
                 }
-                pitches.append([
-                    "dictionary": String(pitchEntry.dict_name),
-                    "pitches": accents,
-                    "transcriptions": transcriptions,
-                ])
             }
-            
-            let rules = String(result.term.rules).split(separator: " ").map { String($0) }
-            
-            entries.append([
-                "expression": expression,
-                "reading": reading,
-                "matched": matched,
-                "deinflectionTrace": deinflectionTrace,
-                "glossaries": glossaries,
-                "frequencies": frequencies,
-                "pitches": pitches,
-                "rules": rules,
-            ])
         }
-        return entries
+        .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .environment(\.defaultMinListRowHeight, 0)
     }
 }
 

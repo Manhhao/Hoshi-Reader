@@ -13,6 +13,7 @@
       }
     },
     "**[More...](https://github.com/Manhhao/Hoshi-Reader/blob/develop/TTUSYNC.md)**" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -32,18 +33,6 @@
         }
       }
     },
-    "**%@ / h**" : {
-      "comment" : "Context: Formatter-only value in reader statistics, progress rows, or setting value labels. Surrounding UI provides the label; keep placeholders, Markdown, and percent signs unchanged.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "**%@ / 小时**"
-          }
-        }
-      }
-    },
     "**%@**" : {
       "comment" : "Context: Formatter-only value in reader statistics, progress rows, or setting value labels. Surrounding UI provides the label; keep placeholders, Markdown, and percent signs unchanged.",
       "localizations" : {
@@ -56,16 +45,41 @@
       }
     },
     "**%lld / h**" : {
-
+      "comment" : "Context: Reader > Statistics sheet. Bold reading-speed value in characters per hour. Preserve the integer placeholder and Markdown emphasis.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**%lld / 小时**"
+          }
+        }
+      }
     },
     "**%lld**" : {
-
+      "comment" : "Context: Reader > Statistics sheet. Bold character count beside the Characters Read label. Preserve the integer placeholder and Markdown emphasis.",
+      "shouldTranslate" : false
     },
     "/ %@ character goal" : {
-
+      "comment" : "Context: Statistics > Daily Goal. Tappable target below today's progress gauge; opens the daily-goal picker. The leading slash separates progress from the target.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ 目标 %@ 字"
+          }
+        }
+      }
     },
     "/ %lld minute goal" : {
-
+      "comment" : "Context: Statistics > Daily Goal. Tappable target below today's progress gauge; opens the daily-goal picker. The leading slash separates progress from the target.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ 目标 %lld 分钟"
+          }
+        }
+      }
     },
     "%.1fem" : {
       "localizations" : {
@@ -100,11 +114,18 @@
       }
     },
     "%@ – %@" : {
+      "comment" : "Context: Statistics > Daily Goal > Longest Streak. Start and end dates of a consecutive goal-achievement streak. Preserve the ordered date placeholders.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ – %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 至 %2$@"
           }
         }
       }
@@ -127,10 +148,46 @@
       }
     },
     "%@ / h" : {
-
+      "comment" : "Context: Statistics > Reading Time. Reading-speed value in characters per hour.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ /小时"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
     },
     "%@ Average" : {
-
+      "comment" : "Context: Statistics > Reading Time. Heading for average reading time; the placeholder is a formatted date range, month, year, or All Time label.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 平均"
+          }
+        }
+      }
+    },
+    "%@ of %@ MB" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ MB"
+          }
+        }
+      }
     },
     "%lld" : {
       "comment" : "Context: Formatter-only value in reader statistics, progress rows, or setting value labels. Surrounding UI provides the label; keep placeholders, Markdown, and percent signs unchanged.",
@@ -143,7 +200,18 @@
         }
       }
     },
+    "%lld / %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "%lld books" : {
+      "comment" : "Context: Statistics > Settings > Archive. Number of deleted books whose reading statistics are retained.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -162,10 +230,17 @@
               }
             }
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 本书"
+          }
         }
       }
     },
     "%lld characters" : {
+      "comment" : "Context: Statistics > Daily Goal. Number of characters read today, shown below the reading-time value.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -184,10 +259,17 @@
               }
             }
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 字"
+          }
         }
       }
     },
     "%lld days" : {
+      "comment" : "Context: Statistics > Daily Goal. Day count for current streak, longest streak, and days meeting the goal.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -206,8 +288,33 @@
               }
             }
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天"
+          }
         }
       }
+    },
+    "%lld failed" : {
+
+    },
+    "%lld more" : {
+
+    },
+    "%lld of %lld KB" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld KB"
+          }
+        }
+      }
+    },
+    "%lld/s" : {
+
     },
     "%lld%%" : {
       "comment" : "Context: Formatter-only value in reader statistics, progress rows, or setting value labels. Surrounding UI provides the label; keep placeholders, Markdown, and percent signs unchanged.",
@@ -221,28 +328,78 @@
       }
     },
     "%lld%% from previous month" : {
-
+      "comment" : "Context: Statistics > Reading Time. Percentage change from the previous period, preceded by an up or down arrow that indicates direction. Keep the wording neutral and preserve the escaped percent sign.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%（较上月）"
+          }
+        }
+      }
     },
     "%lld%% from previous week" : {
-
+      "comment" : "Context: Statistics > Reading Time. Percentage change from the previous period, preceded by an up or down arrow that indicates direction. Keep the wording neutral and preserve the escaped percent sign.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%（较上周）"
+          }
+        }
+      }
     },
     "%lld%% from previous year" : {
-
+      "comment" : "Context: Statistics > Reading Time. Percentage change from the previous period, preceded by an up or down arrow that indicates direction. Keep the wording neutral and preserve the escaped percent sign.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%（较上年）"
+          }
+        }
+      }
     },
     "%lldh" : {
-
+      "comment" : "Context: Statistics. Compact hour value on the reading-time chart and in the per-day reading-time editor.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 小时"
+          }
+        }
+      }
     },
     "%lldm" : {
-
+      "comment" : "Context: Statistics > Book > Daily Record. Minute value in the reading-time wheel picker.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟"
+          }
+        }
+      }
     },
     "%llds" : {
-
+      "comment" : "Context: Sasayaki settings and reader sheet. Number of seconds to pause audiobook playback on an image.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒"
+          }
+        }
+      }
     },
     "0" : {
-
+      "comment" : "Context: Statistics > Reading Time. Zero label on the chart's vertical axis; keep the numeral unchanged.",
+      "shouldTranslate" : false
     },
     "1. After the initial setup, create another **OAuth client ID** in the same project." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -254,6 +411,7 @@
     },
     "2. Select **iOS** as the **Application type** and set the **Bundle ID** to '**de.manhhao.hoshi**'." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -265,6 +423,7 @@
     },
     "3. Paste the **Client ID** in the textbox below and press '**Connect Google Drive**'." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -276,6 +435,7 @@
     },
     "4. You can sync individual books by long-pressing and selecting '**Sync**'." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -287,6 +447,7 @@
     },
     "A **[Google Cloud project](https://github.com/ttu-ttu/ebook-reader?tab=readme-ov-file#storage-sources)** is necessary for syncing." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -295,6 +456,9 @@
           }
         }
       }
+    },
+    "A **custom [Google Cloud project](https://github.com/Manhhao/Hoshi-Reader/blob/main/TTUSYNC.md)** is necessary for syncing to ッツ/yatsu. If you're only syncing between Hoshi Reader, it's highly recommended to use one of the alternative options." : {
+
     },
     "About" : {
       "comment" : "Context: Settings > About. Surrounding UI shows app version, GitHub/privacy links, dependency licenses, and attribution sections.",
@@ -307,8 +471,12 @@
         }
       }
     },
+    "about %lld min left" : {
+
+    },
     "Add Shelf" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -329,6 +497,9 @@
         }
       }
     },
+    "Advance on Page Turn" : {
+
+    },
     "Advanced" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
       "localizations" : {
@@ -341,6 +512,17 @@
       }
     },
     "All" : {
+      "comment" : "Context: Statistics > Reading Time. Segmented period selector for week, month, year, or all recorded time.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部"
+          }
+        }
+      }
+    },
+    "All Books Synced" : {
 
     },
     "All Time" : {
@@ -355,7 +537,15 @@
       }
     },
     "Always Show Control Bar" : {
-
+      "comment" : "Context: Sasayaki settings and reader sheet. Audiobook playback control-bar visibility and placement.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终显示控制栏"
+          }
+        }
+      }
     },
     "Always Show Progress" : {
       "localizations" : {
@@ -367,16 +557,19 @@
         }
       }
     },
-    "An **.srt** file generated by **[SubPlz](https://github.com/kanjieater/SubPlz)** and an audiobook (**.mp3**/**.m4b**) are required." : {
+    "An audiobook (**.mp3**/**.m4b**) and subtitles are needed. Subtitles can be transcribed on supported devices (iOS 26+ and at least an A14/M1 processor) or imported as a pre-generated **.srt**." : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要导入由 **[SubPlz](https://github.com/kanjieater/SubPlz)** 生成的 **.srt** 文件和一本有声书（**.mp3**/**.m4b**）。"
+            "value" : "需要一本有声书（**.mp3**/**.m4b**）和字幕。字幕可以在支持的设备上转录生成（iOS 26+ 且至少搭载 A14/M1 处理器），也可以导入预先生成的 **.srt** 文件。"
           }
         }
       }
+    },
+    "Animation" : {
+
     },
     "Anki" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
@@ -391,6 +584,7 @@
     },
     "AnkiConnect" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -399,6 +593,9 @@
           }
         }
       }
+    },
+    "Another device is syncing. Try again later." : {
+
     },
     "App directory not found" : {
       "localizations" : {
@@ -422,9 +619,17 @@
       }
     },
     "Archive" : {
-
+      "comment" : "Context: Statistics > Settings. Archive retains reading statistics for deleted books; clearing it removes those retained statistics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "归档"
+          }
+        }
+      }
     },
-    "Arranges glossaries in two columns. Only recommended when used with full-width or on larger screens." : {
+    "Ascending" : {
 
     },
     "Attribution" : {
@@ -525,10 +730,26 @@
       }
     },
     "Average" : {
-
+      "comment" : "Context: Statistics > Reading Time. Average reference line on the chart; avg is its compact visible annotation.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平均"
+          }
+        }
+      }
     },
     "avg" : {
-
+      "comment" : "Context: Statistics > Reading Time. Average reference line on the chart; avg is its compact visible annotation.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平均"
+          }
+        }
+      }
     },
     "Avoid Page Break" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -540,6 +761,12 @@
           }
         }
       }
+    },
+    "Back" : {
+
+    },
+    "Background" : {
+
     },
     "Background Audio" : {
       "comment" : "Context: Settings > Audio. Surrounding UI manages Yomitan JSON audio sources, local audio database import, autoplay, and background audio behavior.",
@@ -585,10 +812,26 @@
       }
     },
     "Best Day" : {
-
+      "comment" : "Context: Statistics > Daily Goal. Highest reading time or character count recorded in a single day, with the date shown beneath it.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单日最佳"
+          }
+        }
+      }
     },
     "Blur" : {
-
+      "comment" : "Context: Bookshelf > Manage Shelves. Segmented control for showing, blurring, or hiding book-cover images.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模糊"
+          }
+        }
+      }
     },
     "Blur Images" : {
       "localizations" : {
@@ -678,13 +921,37 @@
       }
     },
     "Characters" : {
-
+      "comment" : "Context: Statistics > Daily Goal picker. Choose a reading-time or character-count target and set its daily amount.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字数"
+          }
+        }
+      }
     },
     "characters per day" : {
-
+      "comment" : "Context: Statistics > Daily Goal picker. Choose a reading-time or character-count target and set its daily amount.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日字数"
+          }
+        }
+      }
     },
     "Characters Read" : {
-
+      "comment" : "Context: Statistics. Label for characters read in the summary and in the per-day statistics editor.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已读字数"
+          }
+        }
+      }
     },
     "Characters Read:" : {
       "comment" : "Context: Reader, chapters, highlights, and reading statistics screens. Surrounding UI includes jump-to-character alerts, progress rows, and reading metric labels.",
@@ -697,16 +964,14 @@
         }
       }
     },
-    "Choose the **.srt** and press **Match**. Matching only has to be done once." : {
-      "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入 **.srt** 文件并点击 **匹配**。匹配只需要执行一次。"
-          }
-        }
-      }
+    "Checking" : {
+
+    },
+    "Checking for Changes" : {
+
+    },
+    "Choice needed" : {
+
     },
     "Clear" : {
       "localizations" : {
@@ -719,10 +984,26 @@
       }
     },
     "Clear Archive" : {
-
+      "comment" : "Context: Statistics > Settings. Archive retains reading statistics for deleted books; clearing it removes those retained statistics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空归档"
+          }
+        }
+      }
     },
     "Clear Archive?" : {
-
+      "comment" : "Context: Statistics > Settings. Archive retains reading statistics for deleted books; clearing it removes those retained statistics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空归档？"
+          }
+        }
+      }
     },
     "Clear Cache" : {
       "localizations" : {
@@ -744,6 +1025,12 @@
         }
       }
     },
+    "Clear Transcription" : {
+
+    },
+    "Clear transcription?" : {
+
+    },
     "Client ID" : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
       "localizations" : {
@@ -756,7 +1043,15 @@
       }
     },
     "Close" : {
-
+      "comment" : "Context: Reader. Error shown when opening a book fails, with a Close button to leave the reader.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
     },
     "Command Center" : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
@@ -768,6 +1063,15 @@
           }
         }
       }
+    },
+    "Completed" : {
+
+    },
+    "Completed Shelf" : {
+
+    },
+    "Completion Date" : {
+
     },
     "Confirm" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
@@ -802,8 +1106,19 @@
         }
       }
     },
-    "Contents" : {
+    "Connection lost" : {
 
+    },
+    "Contents" : {
+      "comment" : "Context: Reader toolbar. Opens the contents sheet containing chapters, highlights, an image gallery, and in-book search.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容"
+          }
+        }
+      }
     },
     "Continuous" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -817,10 +1132,26 @@
       }
     },
     "Control Bar" : {
-
+      "comment" : "Context: Sasayaki settings and reader sheet. Audiobook playback control-bar visibility and placement.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制栏"
+          }
+        }
+      }
     },
     "Control Bar Side" : {
-
+      "comment" : "Context: Sasayaki settings and reader sheet. Audiobook playback control-bar visibility and placement.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制栏位置"
+          }
+        }
+      }
     },
     "Could not access .epub file" : {
       "localizations" : {
@@ -843,9 +1174,34 @@
       }
     },
     "Couldn't open book" : {
+      "comment" : "Context: Reader. Error shown when opening a book fails, with a Close button to leave the reader.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开书籍"
+          }
+        }
+      }
+    },
+    "Count" : {
+
+    },
+    "Coverage" : {
 
     },
     "Covers" : {
+      "comment" : "Context: Bookshelf > Manage Shelves. Segmented control for showing, blurring, or hiding book-cover images.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "封面"
+          }
+        }
+      }
+    },
+    "Create" : {
 
     },
     "Current Match" : {
@@ -860,7 +1216,15 @@
       }
     },
     "Current Streak" : {
-
+      "comment" : "Context: Statistics > Daily Goal. Consecutive days meeting the selected daily goal; the day count and date range appear separately.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前连续达标"
+          }
+        }
+      }
     },
     "Custom" : {
       "localizations" : {
@@ -873,7 +1237,15 @@
       }
     },
     "Daily Goal" : {
-
+      "comment" : "Context: Statistics > Daily Goal picker. Choose a reading-time or character-count target and set its daily amount.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日目标"
+          }
+        }
+      }
     },
     "Dark" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -908,13 +1280,26 @@
       }
     },
     "Date" : {
-
-    },
-    "Days" : {
-
+      "comment" : "Context: Statistics > Reading Time. Date axis of the reading-time chart.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
     },
     "Days Met" : {
-
+      "comment" : "Context: Statistics > Daily Goal. Count of days meeting the goal; the detail line gives the total number of days with reading activity.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "达标天数"
+          }
+        }
+      }
     },
     "Default" : {
       "extractionState" : "manual",
@@ -982,10 +1367,26 @@
       }
     },
     "Delete All Statistics" : {
-
+      "comment" : "Context: Statistics > Book. Destructive action and confirmation that delete all recorded statistics for this book.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除所有统计数据"
+          }
+        }
+      }
     },
     "Delete All Statistics?" : {
-
+      "comment" : "Context: Statistics > Book. Destructive action and confirmation that delete all recorded statistics for this book.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除所有统计数据？"
+          }
+        }
+      }
     },
     "Delete android.db (%@)" : {
       "comment" : "Context: Settings > Audio. Surrounding UI manages Yomitan JSON audio sources, local audio database import, autoplay, and background audio behavior.",
@@ -994,6 +1395,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除 android.db（%@）"
+          }
+        }
+      }
+    },
+    "Delete EPUB" : {
+
+    },
+    "Delete EPUBs" : {
+
+    },
+    "Delete Everywhere" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从所有位置删除"
           }
         }
       }
@@ -1008,6 +1425,16 @@
         }
       }
     },
+    "Delete Local" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除本地副本"
+          }
+        }
+      }
+    },
     "Dependencies" : {
       "comment" : "Context: Settings > About. Surrounding UI shows app version, GitHub/privacy links, dependency licenses, and attribution sections.",
       "localizations" : {
@@ -1018,6 +1445,12 @@
           }
         }
       }
+    },
+    "Descending" : {
+
+    },
+    "Deselect All" : {
+
     },
     "Determines if statistics will be merged entry by entry or replaced completely on a sync." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
@@ -1053,7 +1486,15 @@
       }
     },
     "Dimmed" : {
-
+      "comment" : "Context: Settings > Appearance > Hide Furigana. Modes to dim furigana, hide it until tapped to reveal, or hide it completely.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "淡化"
+          }
+        }
+      }
     },
     "Direction" : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
@@ -1079,6 +1520,7 @@
     },
     "Display" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1098,6 +1540,27 @@
           }
         }
       }
+    },
+    "Download" : {
+
+    },
+    "Download All Books" : {
+
+    },
+    "Download All Books?" : {
+
+    },
+    "Download from Google Drive" : {
+
+    },
+    "Download from Google Drive?" : {
+
+    },
+    "Downloading" : {
+
+    },
+    "Empty" : {
+
     },
     "Enable" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
@@ -1131,6 +1594,9 @@
           }
         }
       }
+    },
+    "Failed" : {
+
     },
     "Failed to construct authentication URL" : {
       "localizations" : {
@@ -1174,6 +1640,7 @@
     },
     "File" : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1205,6 +1672,15 @@
         }
       }
     },
+    "Forward" : {
+
+    },
+    "Frees %@ on this device and on Google Drive." : {
+
+    },
+    "Frees %@ on this device." : {
+
+    },
     "Full-width" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
       "localizations" : {
@@ -1217,7 +1693,15 @@
       }
     },
     "Gallery" : {
-
+      "comment" : "Context: Reader > Contents. Gallery tab displays images from the book; No Images is its empty-state message.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图库"
+          }
+        }
+      }
     },
     "GitHub" : {
       "comment" : "Context: Settings > About. Surrounding UI shows app version, GitHub/privacy links, dependency licenses, and attribution sections.",
@@ -1242,10 +1726,43 @@
       }
     },
     "Goal" : {
-
+      "comment" : "Context: Statistics > Daily Goal picker. Choose a reading-time or character-count target and set its daily amount.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标"
+          }
+        }
+      }
     },
     "Goal met" : {
+      "comment" : "Context: Statistics > Daily Goal. Heatmap legend distinguishes days with reading activity from days meeting the goal.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已达标"
+          }
+        }
+      }
+    },
+    "Google Drive" : {
 
+    },
+    "Google Drive already has a library. Merging combines changes from both libraries." : {
+
+    },
+    "Grid" : {
+      "comment" : "Context: Bookshelf toolbar menu. Switches the bookshelf between grid and list layout.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网格"
+          }
+        }
+      }
     },
     "Height" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -1259,10 +1776,26 @@
       }
     },
     "Hidden" : {
-
+      "comment" : "Context: Settings > Appearance > Hide Furigana. Modes to dim furigana, hide it until tapped to reveal, or hide it completely.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        }
+      }
     },
     "Hide" : {
-
+      "comment" : "Context: Bookshelf > Manage Shelves. Segmented control for showing, blurring, or hiding book-cover images.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        }
+      }
     },
     "Hide Furigana" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -1274,6 +1807,9 @@
           }
         }
       }
+    },
+    "Highlight Style" : {
+
     },
     "Highlights" : {
       "comment" : "Context: Reader, chapters, highlights, and reading statistics screens. Surrounding UI includes jump-to-character alerts, progress rows, and reading metric labels.",
@@ -1298,7 +1834,15 @@
       }
     },
     "Hours" : {
-
+      "comment" : "Context: Statistics. Reading-time unit on the chart or in the per-day reading-time editor.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
+          }
+        }
+      }
     },
     "Import" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
@@ -1408,6 +1952,9 @@
         }
       }
     },
+    "Invalid response" : {
+
+    },
     "Invalid response from Google Drive" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1472,6 +2019,9 @@
         }
       }
     },
+    "Last Sync" : {
+
+    },
     "Layout" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
       "localizations" : {
@@ -1484,6 +2034,17 @@
       }
     },
     "Left" : {
+      "comment" : "Context: Sasayaki settings and reader sheet. Audiobook playback control-bar visibility and placement.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧"
+          }
+        }
+      }
+    },
+    "less than 1 min left" : {
 
     },
     "Light" : {
@@ -1515,6 +2076,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "行高"
+          }
+        }
+      }
+    },
+    "List" : {
+      "comment" : "Context: Bookshelf toolbar menu. Switches the bookshelf between grid and list layout.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表"
           }
         }
       }
@@ -1563,6 +2135,9 @@
         }
       }
     },
+    "Login expired. Log in again." : {
+
+    },
     "Long press a book and choose **Match**." : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
       "localizations" : {
@@ -1575,7 +2150,15 @@
       }
     },
     "Longest Streak" : {
-
+      "comment" : "Context: Statistics > Daily Goal. Consecutive days meeting the selected daily goal; the day count and date range appear separately.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最长连续达标"
+          }
+        }
+      }
     },
     "Lower Volume" : {
       "comment" : "Context: Settings > Audio. Surrounding UI manages Yomitan JSON audio sources, local audio database import, autoplay, and background audio behavior.",
@@ -1590,6 +2173,7 @@
     },
     "Manage Shelves" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1609,8 +2193,12 @@
         }
       }
     },
+    "Mark" : {
+
+    },
     "Mark \"%@\" as read?" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1620,8 +2208,12 @@
         }
       }
     },
+    "Mark as Read" : {
+
+    },
     "Mark Read" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1630,6 +2222,12 @@
           }
         }
       }
+    },
+    "Mark Unread" : {
+
+    },
+    "Mark Unread?" : {
+
     },
     "Match" : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
@@ -1644,6 +2242,7 @@
     },
     "Match Rate" : {
       "comment" : "Context: Reader, chapters, highlights, and reading statistics screens. Surrounding UI includes jump-to-character alerts, progress rows, and reading metric labels.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1655,6 +2254,7 @@
     },
     "Matching…" : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1663,6 +2263,9 @@
           }
         }
       }
+    },
+    "Max Sentences per Page" : {
+
     },
     "Merge" : {
       "localizations" : {
@@ -1674,11 +2277,30 @@
         }
       }
     },
-    "Minutes" : {
+    "Merge Libraries?" : {
 
     },
+    "Minutes" : {
+      "comment" : "Context: Statistics. Reading-time unit on the chart or in the per-day reading-time editor.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分钟"
+          }
+        }
+      }
+    },
     "minutes per day" : {
-
+      "comment" : "Context: Statistics > Daily Goal picker. Choose a reading-time or character-count target and set its daily amount.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日分钟数"
+          }
+        }
+      }
     },
     "Mode" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -1692,7 +2314,15 @@
       }
     },
     "Month" : {
-
+      "comment" : "Context: Statistics > Reading Time. Segmented period selector for week, month, year, or all recorded time.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月"
+          }
+        }
+      }
     },
     "Move" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
@@ -1716,8 +2346,33 @@
         }
       }
     },
-    "No audio found" : {
+    "New Shelf" : {
 
+    },
+    "New Shelf…" : {
+
+    },
+    "Next Page" : {
+      "comment" : "Context: Reader App Intents. Shortcuts that move to the next or previous page in the currently open book.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一页"
+          }
+        }
+      }
+    },
+    "No audio found" : {
+      "comment" : "Context: Dictionary popup. Disabled audio-menu item shown when no pronunciation audio is available for the word.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到音频"
+          }
+        }
+      }
     },
     "No Books" : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
@@ -1772,7 +2427,15 @@
       }
     },
     "No Images" : {
-
+      "comment" : "Context: Reader > Contents. Gallery tab displays images from the book; No Images is its empty-state message.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无图片"
+          }
+        }
+      }
     },
     "None" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
@@ -1807,6 +2470,7 @@
       }
     },
     "of %lld days read" : {
+      "comment" : "Context: Statistics > Daily Goal. Count of days meeting the goal; the detail line gives the total number of days with reading activity.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1824,6 +2488,12 @@
                 }
               }
             }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已阅读 %lld 天"
           }
         }
       }
@@ -1859,6 +2529,9 @@
         }
       }
     },
+    "Only clears transcription data, match is kept." : {
+
+    },
     "Open" : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
       "localizations" : {
@@ -1880,6 +2553,19 @@
         }
       }
     },
+    "Page Turn Animation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻页动画"
+          }
+        }
+      }
+    },
+    "Pages" : {
+
+    },
     "Paginated" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
       "localizations" : {
@@ -1891,6 +2577,9 @@
         }
       }
     },
+    "Paragraph Mode" : {
+
+    },
     "Paragraph Spacing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1901,14 +2590,41 @@
         }
       }
     },
-    "Pause Duration" : {
+    "Pause" : {
 
+    },
+    "Pause Duration" : {
+      "comment" : "Context: Sasayaki settings and reader sheet. Pause audiobook playback when reaching a book image, for the selected duration.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停时长"
+          }
+        }
+      }
     },
     "Pause on Images" : {
-
+      "comment" : "Context: Sasayaki settings and reader sheet. Pause audiobook playback when reaching a book image, for the selected duration.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遇到图片时暂停"
+          }
+        }
+      }
     },
     "Period" : {
-
+      "comment" : "Context: Statistics > Reading Time. Segmented period selector for week, month, year, or all recorded time.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间范围"
+          }
+        }
+      }
     },
     "Playback" : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
@@ -1943,6 +2659,17 @@
         }
       }
     },
+    "Previous Page" : {
+      "comment" : "Context: Reader App Intents. Shortcuts that move to the next or previous page in the currently open book.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一页"
+          }
+        }
+      }
+    },
     "Privacy Policy" : {
       "comment" : "Context: Settings > About. Surrounding UI shows app version, GitHub/privacy links, dependency licenses, and attribution sections.",
       "localizations" : {
@@ -1955,7 +2682,26 @@
       }
     },
     "Progress" : {
-
+      "comment" : "Context: Settings > Appearance. Controls for displaying overall book progress and current-chapter progress in the reader.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读进度"
+          }
+        }
+      }
+    },
+    "Progress & Info" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进度与信息"
+          }
+        }
+      }
     },
     "Progress Position" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -1968,8 +2714,22 @@
         }
       }
     },
-    "Read" : {
+    "Provider" : {
 
+    },
+    "Queue" : {
+
+    },
+    "Read" : {
+      "comment" : "Context: Statistics > Daily Goal. Heatmap legend distinguishes days with reading activity from days meeting the goal.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已阅读"
+          }
+        }
+      }
     },
     "Reading" : {
       "localizations" : {
@@ -1993,7 +2753,15 @@
       }
     },
     "Reading Speed" : {
-
+      "comment" : "Context: Statistics > Reading Time. Summary labels for reading speed, reading time, and total reading time in the selected period.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读速度"
+          }
+        }
+      }
     },
     "Reading Speed:" : {
       "comment" : "Context: Reader, chapters, highlights, and reading statistics screens. Surrounding UI includes jump-to-character alerts, progress rows, and reading metric labels.",
@@ -2007,7 +2775,15 @@
       }
     },
     "Reading Time" : {
-
+      "comment" : "Context: Statistics > Reading Time. Summary labels for reading speed, reading time, and total reading time in the selected period.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读时间"
+          }
+        }
+      }
     },
     "Reading Time:" : {
       "comment" : "Context: Reader, chapters, highlights, and reading statistics screens. Surrounding UI includes jump-to-character alerts, progress rows, and reading metric labels.",
@@ -2030,6 +2806,9 @@
           }
         }
       }
+    },
+    "Rename Shelf" : {
+
     },
     "Replace" : {
       "localizations" : {
@@ -2063,8 +2842,25 @@
         }
       }
     },
-    "Reset Time" : {
+    "Reset" : {
 
+    },
+    "Reset Order" : {
+
+    },
+    "Reset Order?" : {
+
+    },
+    "Reset Time" : {
+      "comment" : "Context: Statistics > Settings. Time of day used as the boundary between daily statistics, not an action that erases recorded time.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日重置时间"
+          }
+        }
+      }
     },
     "Restore" : {
       "comment" : "Context: Settings > Backup. Surrounding UI offers backup/restore actions for books and dictionaries, with restore overwrite warnings.",
@@ -2089,7 +2885,15 @@
       }
     },
     "Right" : {
-
+      "comment" : "Context: Sasayaki settings and reader sheet. Audiobook playback control-bar visibility and placement.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧"
+          }
+        }
+      }
     },
     "Sasayaki" : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
@@ -2136,15 +2940,40 @@
       }
     },
     "Search book" : {
+      "comment" : "Context: Reader > Contents. Search-field prompt for searching text inside the current book.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索书中内容"
+          }
+        }
+      }
+    },
+    "Select" : {
 
     },
-    "Search Window" : {
+    "Select a pre-generated **.srt** file matching the audiobook." : {
       "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匹配搜索范围"
+            "value" : "选择与有声书对应的预先生成的 **.srt** 文件。"
+          }
+        }
+      }
+    },
+    "Select All" : {
+
+    },
+    "Select the audiobook under **Transcription** or an **.srt** under **Subtitles**, and press **Match**." : {
+      "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 **Transcription** 下选择有声书，或在 **Subtitles** 下选择 **.srt** 文件，然后点击 **匹配**。"
           }
         }
       }
@@ -2215,7 +3044,15 @@
       }
     },
     "Show" : {
-
+      "comment" : "Context: Bookshelf > Manage Shelves. Segmented control for showing, blurring, or hiding book-cover images.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        }
+      }
     },
     "Show Action Bar" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -2229,10 +3066,19 @@
       }
     },
     "Show Chapter Progress" : {
-
+      "comment" : "Context: Settings > Appearance. Controls for displaying overall book progress and current-chapter progress in the reader.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示章节进度"
+          }
+        }
+      }
     },
     "Show Character Count" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2243,10 +3089,26 @@
       }
     },
     "Show Control Bar" : {
-
+      "comment" : "Context: Sasayaki settings and reader sheet. Audiobook playback control-bar visibility and placement.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示控制栏"
+          }
+        }
+      }
     },
     "Show More" : {
-
+      "comment" : "Context: Statistics > Books. Button reveals more rows of book-level reading statistics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示更多"
+          }
+        }
+      }
     },
     "Show Percentage" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -2260,7 +3122,15 @@
       }
     },
     "Show Progress" : {
-
+      "comment" : "Context: Settings > Appearance. Controls for displaying overall book progress and current-chapter progress in the reader.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示阅读进度"
+          }
+        }
+      }
     },
     "Show Reading Speed" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -2329,6 +3199,7 @@
     },
     "Shows books you've started but not finished." : {
       "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2338,12 +3209,12 @@
         }
       }
     },
-    "Shows progress at the bottom even when the UI is hidden." : {
+    "Shows progress even when the UI is hidden." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "界面隐藏时，仍于底部显示进度。"
+            "value" : "界面隐藏时，仍显示进度。"
           }
         }
       }
@@ -2380,7 +3251,15 @@
       }
     },
     "since %@" : {
-
+      "comment" : "Context: Statistics > Daily Goal > Current Streak. Start date of the current run of consecutive days meeting the goal.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %@ 起"
+          }
+        }
+      }
     },
     "Skip Controls will replace Next/Previous Cue controls as media controls." : {
       "localizations" : {
@@ -2388,17 +3267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快进/快退按钮会替代上一条/下一条字幕按钮"
-          }
-        }
-      }
-    },
-    "Sort" : {
-      "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "排序"
           }
         }
       }
@@ -2435,17 +3303,6 @@
         }
       }
     },
-    "Sorting by..." : {
-      "comment" : "Context: Bookshelf and shelf management. Surrounding UI includes book lists, empty states, shelf actions, sort controls, and book context-menu confirmations.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "排序方式…"
-          }
-        }
-      }
-    },
     "Sources" : {
       "comment" : "Context: Settings > Audio. Surrounding UI manages Yomitan JSON audio sources, local audio database import, autoplay, and background audio behavior.",
       "localizations" : {
@@ -2467,6 +3324,9 @@
           }
         }
       }
+    },
+    "Split up Dialogue" : {
+
     },
     "Statistics" : {
       "comment" : "Context: Shared Hoshi Reader label or action. Surrounding UI may be a settings row, alert button, toolbar item, or reader context menu.",
@@ -2500,6 +3360,9 @@
           }
         }
       }
+    },
+    "Subtitles" : {
+
     },
     "Swipe Threshold" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -2557,6 +3420,7 @@
     },
     "Sync bookmarks and statistics with ッツ Reader or between Hoshi Reader devices via Google Drive." : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2576,6 +3440,12 @@
         }
       }
     },
+    "Sync Now" : {
+
+    },
+    "Sync server error (%lld)" : {
+
+    },
     "Sync Stats" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2585,6 +3455,9 @@
           }
         }
       }
+    },
+    "Sync your library between Hoshi Reader devices." : {
+
     },
     "Syncing" : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
@@ -2641,6 +3514,18 @@
         }
       }
     },
+    "Text Speed" : {
+
+    },
+    "The books on this shelf won't be deleted." : {
+
+    },
+    "The EPUB of this book was removed." : {
+
+    },
+    "The upload expired and will start over." : {
+
+    },
     "Theme" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
       "localizations" : {
@@ -2651,6 +3536,15 @@
           }
         }
       }
+    },
+    "Thickness" : {
+
+    },
+    "This backup uses the legacy format. In Anki, export again with 'Support older Anki versions' turned off." : {
+
+    },
+    "This restores the default order on all devices." : {
+
     },
     "This will clear cached folder ids and book covers." : {
       "localizations" : {
@@ -2663,9 +3557,18 @@
       }
     },
     "This will delete all recorded statistics for this book." : {
-
+      "comment" : "Context: Statistics > Book. Destructive action and confirmation that delete all recorded statistics for this book.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本书的所有统计数据将被删除。"
+          }
+        }
+      }
     },
     "This will delete the statistics of %lld deleted books." : {
+      "comment" : "Context: Statistics > Settings. Archive retains reading statistics for deleted books; clearing it removes those retained statistics.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -2684,11 +3587,40 @@
               }
             }
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " %lld 本已删除书籍的统计数据将被删除。"
+          }
         }
       }
     },
-    "Time" : {
+    "This will download %lld book(s) from Google Drive." : {
 
+    },
+    "This will permanently delete the library on Google Drive and replace it with the library from this device. Anything not on this device will be lost." : {
+
+    },
+    "This will permanently delete the library on this device and replace it with the library from Google Drive. Anything not on Google Drive will be lost." : {
+
+    },
+    "This will reset the bookmark and statistics for \"%@\"." : {
+
+    },
+    "This will reset the bookmark and statistics for %lld books." : {
+
+    },
+    "Time" : {
+      "comment" : "Context: Statistics > Daily Goal picker. Choose a reading-time or character-count target and set its daily amount.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时长"
+          }
+        }
+      }
     },
     "Time to finish Book:" : {
       "comment" : "Context: Reader, chapters, highlights, and reading statistics screens. Surrounding UI includes jump-to-character alerts, progress rows, and reading metric labels.",
@@ -2735,7 +3667,15 @@
       }
     },
     "Toggle" : {
-
+      "comment" : "Context: Settings > Appearance > Hide Furigana. Modes to dim furigana, hide it until tapped to reveal, or hide it completely.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按显示"
+          }
+        }
+      }
     },
     "Token exchange failed: %lld" : {
       "localizations" : {
@@ -2759,6 +3699,46 @@
       }
     },
     "Total Time" : {
+      "comment" : "Context: Statistics > Reading Time. Summary labels for reading speed, reading time, and total reading time in the selected period.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总时长"
+          }
+        }
+      }
+    },
+    "Transcribed" : {
+
+    },
+    "Transcription" : {
+
+    },
+    "Transcription can take a while depending on your device. You can pause to use a partial transcription and resume later." : {
+      "comment" : "Context: Sasayaki audiobook feature screens. Surrounding UI includes setup instructions, SRT/audio matching, playback controls, command center options, and Sasayaki theme settings. Preserve Markdown and product names.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录所需时间取决于你的设备。你可以暂停以使用部分转录，之后再继续。"
+          }
+        }
+      }
+    },
+    "Two-Page Spread" : {
+
+    },
+    "Underline" : {
+
+    },
+    "Underline Color" : {
+
+    },
+    "Unknown Date" : {
+
+    },
+    "Unread" : {
 
     },
     "Unshelved" : {
@@ -2772,6 +3752,9 @@
         }
       }
     },
+    "Unsupported sync format." : {
+
+    },
     "Upload Books" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2781,6 +3764,25 @@
           }
         }
       }
+    },
+    "Upload to Google Drive" : {
+
+    },
+    "Upload to Google Drive?" : {
+
+    },
+    "Uploaded %lld of %lld files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Uploaded %1$lld of %2$lld files"
+          }
+        }
+      }
+    },
+    "Uploading" : {
+
     },
     "Uploads books on first sync if no bookdata is stored on Google Drive." : {
       "localizations" : {
@@ -2836,8 +3838,19 @@
         }
       }
     },
-    "Week" : {
+    "Waiting" : {
 
+    },
+    "Week" : {
+      "comment" : "Context: Statistics > Reading Time. Segmented period selector for week, month, year, or all recorded time.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "周"
+          }
+        }
+      }
     },
     "Width" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
@@ -2851,7 +3864,15 @@
       }
     },
     "Year" : {
-
+      "comment" : "Context: Statistics > Reading Time. Segmented period selector for week, month, year, or all recorded time.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年"
+          }
+        }
+      }
     },
     "Yomitan JSON audio sources are supported" : {
       "comment" : "Context: Settings > Audio. Surrounding UI manages Yomitan JSON audio sources, local audio database import, autoplay, and background audio behavior.",
@@ -2887,6 +3908,7 @@
     },
     "ッツ Sync" : {
       "comment" : "Context: Settings > Syncing. Surrounding UI explains Google Drive setup, then shows sync direction, auto-sync, Client ID, status, sign-out, and connect controls. Preserve product names and Markdown.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2895,6 +3917,9 @@
           }
         }
       }
+    },
+    "ッツ/yatsu" : {
+
     },
     "横" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",

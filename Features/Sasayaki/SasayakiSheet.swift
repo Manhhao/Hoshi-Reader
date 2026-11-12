@@ -115,6 +115,10 @@ struct SasayakiSheet: View {
                     }
                 }
                 
+                Section("Paragraph Mode") {
+                    Toggle("Advance on Page Turn", isOn: Bindable(userConfig).sasayakiPageAdvance)
+                }
+                
                 Section("Control Bar") {
                     Toggle("Show Control Bar", isOn: Bindable(userConfig).sasayakiShowControlBar)
                     if userConfig.sasayakiShowControlBar {
@@ -132,14 +136,47 @@ struct SasayakiSheet: View {
                     }
                 }
                 
+                Section {
+                    HStack {
+                        Text("Highlight Style")
+                        Spacer()
+                        Picker("", selection: Bindable(userConfig).sasayakiHighlightStyle) {
+                            Text("Background").tag(SasayakiHighlightStyle.background)
+                            Text("Underline").tag(SasayakiHighlightStyle.underline)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 200)
+                    }
+                    if userConfig.sasayakiHighlightStyle == .underline {
+                        VStack {
+                            HStack {
+                                Text("Thickness")
+                                Spacer()
+                                Text(String(format: "%gpx", userConfig.sasayakiUnderlineThickness))
+                                    .monospacedDigit()
+                                    .fontWeight(.semibold)
+                            }
+                            Slider(value: Bindable(userConfig).sasayakiUnderlineThickness, in: 0.5...2.5, step: 0.25)
+                        }
+                    }
+                }
+                
                 Section("Light Theme") {
                     ColorPicker("Text Color", selection: Bindable(userConfig).sasayakiTextColor)
-                    ColorPicker("Background Color", selection: Bindable(userConfig).sasayakiBackgroundColor)
+                    if userConfig.sasayakiHighlightStyle == .underline {
+                        ColorPicker("Underline Color", selection: Bindable(userConfig).sasayakiUnderlineColor)
+                    } else {
+                        ColorPicker("Background Color", selection: Bindable(userConfig).sasayakiBackgroundColor)
+                    }
                 }
                 
                 Section("Dark Theme") {
                     ColorPicker("Text Color", selection: Bindable(userConfig).sasayakiDarkTextColor)
-                    ColorPicker("Background Color", selection: Bindable(userConfig).sasayakiDarkBackgroundColor)
+                    if userConfig.sasayakiHighlightStyle == .underline {
+                        ColorPicker("Underline Color", selection: Bindable(userConfig).sasayakiDarkUnderlineColor)
+                    } else {
+                        ColorPicker("Background Color", selection: Bindable(userConfig).sasayakiDarkBackgroundColor)
+                    }
                 }
             }
             .navigationTitle("Sasayaki")

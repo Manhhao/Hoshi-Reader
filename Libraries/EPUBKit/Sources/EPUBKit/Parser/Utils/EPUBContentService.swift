@@ -144,7 +144,7 @@ class EPUBContentServiceImplementation: EPUBContentService {
         // STEP 3: Load and parse the package document (OPF file)
         // This XML document contains the complete publication metadata, manifest, and spine
         let data = try Data(contentsOf: path)
-        content = try AEXMLDocument(xml: data)
+        content = try AEXMLDocument(trimming: data)
     }
 
     /// Loads and parses the table of contents (NCX) file.
@@ -165,7 +165,7 @@ class EPUBContentServiceImplementation: EPUBContentService {
         // NCX files can be quite large for books with detailed navigation,
         // but we load the entire document to enable efficient XPath-like queries
         let data = try Data(contentsOf: path)
-        return try AEXMLDocument(xml: data).root
+        return try AEXMLDocument(trimming: data).root
     }
 
 }
@@ -204,7 +204,7 @@ extension EPUBContentServiceImplementation {
         
         // STEP 3: Parse container.xml to find the package document location
         // Container.xml is typically small, so parsing the entire document is efficient
-        let container = try AEXMLDocument(xml: data)
+        let container = try AEXMLDocument(trimming: data)
         
         // STEP 4: Extract the OPF path from the first rootfile element
         // EPUB spec allows multiple rootfiles, but we follow the common practice

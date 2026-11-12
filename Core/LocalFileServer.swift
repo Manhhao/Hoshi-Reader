@@ -198,7 +198,7 @@ class LocalFileServer {
         let dbURL = try! BookStorage.getAppDirectory().appendingPathComponent(Self.localAudioPath)
         
         var db: OpaquePointer?
-        sqlite3_open(dbURL.path(percentEncoded: false), &db)
+        sqlite3_open_v2(dbURL.path(percentEncoded: false), &db, SQLITE_OPEN_READONLY, nil)
         defer {
             sqlite3_close(db)
         }
@@ -287,7 +287,7 @@ class LocalFileServer {
         let dbURL = try! BookStorage.getAppDirectory().appendingPathComponent(Self.localAudioPath)
         
         var db: OpaquePointer?
-        sqlite3_open(dbURL.path(percentEncoded: false), &db)
+        sqlite3_open_v2(dbURL.path(percentEncoded: false), &db, SQLITE_OPEN_READONLY, nil)
         defer {
             sqlite3_close(db)
         }

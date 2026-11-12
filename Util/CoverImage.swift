@@ -13,34 +13,44 @@ import UIKit
 struct CoverImage<Content: View, Placeholder: View>: View {
     let url: URL?
     let maxPixelSize: Int
+    var cached = true
     @ViewBuilder let content: (Image) -> Content
     @ViewBuilder let placeholder: () -> Placeholder
     
     @State private var image: UIImage?
     
     var body: some View {
+        let key = CoverImageKey(url: url, maxPixelSize: maxPixelSize)
         Group {
-            if let image {
+            if let image = thumbnailCache.object(forKey: key.name) ?? image {
                 content(Image(uiImage: image))
             } else {
                 placeholder()
             }
         }
-        .task(id: CoverImageKey(url: url, maxPixelSize: maxPixelSize)) {
+        .task(id: key) {
             guard let url else {
                 image = nil
                 return
             }
-            let loaded = await ThumbnailDecoder.shared.thumbnail(url: url, maxPixelSize: maxPixelSize)
+            
+            let loaded = await ThumbnailDecoder.shared.thumbnail(url: url, maxPixelSize: maxPixelSize, cached: cached)
             guard !Task.isCancelled else {
                 return
             }
+            
             image = loaded
         }
     }
 }
 
-private struct CoverImageKey: Hashable {
+nonisolated(unsafe) private let thumbnailCache = {
+    let cache = NSCache<NSString, UIImage>()
+    cache.totalCostLimit = 100 * 1024 * 1024
+    return cache
+}()
+
+nonisolated private struct CoverImageKey: Hashable {
     let path: String?
     let maxPixelSize: Int
     
@@ -48,21 +58,31 @@ private struct CoverImageKey: Hashable {
         self.path = url?.path(percentEncoded: false)
         self.maxPixelSize = maxPixelSize
     }
+    
+    var name: NSString {
+        "\(path ?? "")|\(maxPixelSize)" as NSString
+    }
 }
 
 private actor ThumbnailDecoder {
     static let shared = ThumbnailDecoder()
     
-    func thumbnail(url: URL, maxPixelSize: Int) -> UIImage? {
+    func thumbnail(url: URL, maxPixelSize: Int, cached: Bool) -> UIImage? {
+        let key = CoverImageKey(url: url, maxPixelSize: maxPixelSize).name
+        if let image = thumbnailCache.object(forKey: key) {
+            return image
+        }
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
             return nil
         }
+        
         let sourceOptions: [CFString: Any] = [
             kCGImageSourceShouldCache: false
         ]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
             return nil
         }
+        
         let thumbOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -72,7 +92,12 @@ private actor ThumbnailDecoder {
         guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary) else {
             return nil
         }
-        return UIImage(cgImage: cgImage)
+        
+        let image = UIImage(cgImage: cgImage)
+        if cached {
+            thumbnailCache.setObject(image, forKey: key, cost: cgImage.bytesPerRow * cgImage.height)
+        }
+        return image
     }
 }
 
@@ -119,9 +144,8 @@ struct CoverFallback: View {
             .padding([.horizontal, .bottom], 12 * scale)
             .padding(.top, 20 * scale)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(gradient)
+            .background(gradient, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         }
         .aspectRatio(aspectRatio, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 }

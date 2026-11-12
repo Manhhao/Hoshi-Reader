@@ -13,24 +13,24 @@ enum SortOption: String, CaseIterable, Identifiable {
     case title = "Title"
     
     var id: String { self.rawValue }
-    var icon: String {
-        switch self {
-        case .recent: return "clock"
-        case .title: return "textformat.size.larger.ja"
-        }
-    }
 }
 
 nonisolated struct BookMetadata: Codable, Identifiable, Hashable {
     let id: UUID
     let title: String
     let author: String?
-    let epub: String?
-    let cover: String?
+    var epub: String?
+    var cover: String?
     let folder: String
     var lastAccess: Date
     var renamedTitle: String?
+    var modified: Int64?
+    var characterCount: Int?
+    var shelves: [String: Timestamped<Bool>]?
+    var completed: Timestamped<Int64?>?
     var displayTitle: String { renamedTitle ?? title }
+    var isCompleted: Bool { completed?.value != nil }
+    var completionDate: Date? { completed?.value.flatMap { $0 > 0 ? Date(milliseconds: $0) : nil } }
     
     init(id: UUID = UUID(), title: String, author: String? = nil, epub: String? = nil, cover: String?, folder: String, lastAccess: Date) {
         self.id = id
@@ -43,17 +43,24 @@ nonisolated struct BookMetadata: Codable, Identifiable, Hashable {
     }
 }
 
-struct Bookmark: Codable {
+nonisolated struct Bookmark: Codable {
     let chapterIndex: Int
     let progress: Double
     let characterCount: Int
     var lastModified: Date?
 }
 
-struct BookInfo: Codable {
+nonisolated struct BookInfo: Codable {
     let characterCount: Int
     let chapterInfo: [String: ChapterInfo]
     let images: [String]?
+    let imagePages: [String: ImagePage]?
+    
+    struct ImagePage: Codable {
+        let wide: Bool
+        let blank: Bool
+        let path: String
+    }
     
     struct ChapterInfo: Codable {
         let spineIndex: Int?
@@ -79,7 +86,7 @@ struct BookInfo: Codable {
     }
 }
 
-struct BookShelf: Codable {
+nonisolated struct BookShelf: Codable, Equatable {
     let name: String
     var bookIds: [UUID]
 }

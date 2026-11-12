@@ -13,19 +13,21 @@ import UniformTypeIdentifiers
 struct BookshelfView: View {
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(UserConfig.self) private var userConfig
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel = BookshelfViewModel()
     @State private var settingsRoute: SettingsRoute?
-    @State private var showShelfManagement = false
     @State private var selectedTab = 0
     @State private var focusDictionarySearch = false
     @State private var setInitialTab = false
-    @State private var navigationPath = NavigationPath()
-    @State private var dictionaryRoute = DictionaryRoute()
+    @State private var fold: ShelfFold?
+    @State private var isShelfVisible = false
     @State private var isSelecting = false
-    @State private var selectedBooks = Set<BookMetadata>()
-    @State private var showBulkDeleteConfirmation = false
+    @State private var dictionaryRoute = DictionaryRoute()
     @State private var sasayakiBook: BookMetadata?
     @State private var didLoadGDrive = false
+    @State private var selectedBook: BookMetadata?
+    @State private var skipSyncOnOpen = false
+    @State private var readerWindow = ReaderWindow()
     @Binding var pendingImportURL: URL?
     @Binding var pendingRemoteImportURL: URL?
     @Binding var pendingLookup: String?
@@ -39,78 +41,58 @@ struct BookshelfView: View {
             selectedTab = newTab
         })) {
             Tab("Books", systemImage: "books.vertical", value: 0) {
-                NavigationStack(path: $navigationPath) {
-                    ScrollView {
-                        let sections = viewModel.shelfSections(sortedBy: userConfig.bookshelfSortOption, showReading: userConfig.bookshelfShowReading)
-                        if viewModel.books.isEmpty && viewModel.googleDriveBooks.isEmpty {
-                            ContentUnavailableView {
-                                Label("No Books", systemImage: "books.vertical")
-                            } description: {
-                                Text("Import an EPUB using the \(Image(systemName: "plus")) button to start reading.")
+                ZStack {
+                    Color.clear
+                        .onGeometryChange(for: ShelfGeometry.self) { proxy in
+                            if #available(iOS 27.1, *), let region = proxy.reservedRegions(kind: .division).first(where: { $0.isActive && $0.frame.height > $0.frame.width }) {
+                                return ShelfGeometry(width: proxy.size.width, fold: ShelfFold(width: proxy.size.width, frame: region.frame))
                             }
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 160)
-                        } else {
-                            ForEach(sections) { section in
-                                if section.books.count > 0 {
-                                    ShelfView(
-                                        viewModel: viewModel,
-                                        section: section,
-                                        showTitle: sections.count > 1,
-                                        isSelecting: isSelecting,
-                                        selectedBooks: $selectedBooks,
-                                        pendingLookup: $pendingLookup,
-                                        pendingTab: $pendingTab,
-                                        onMatch: { sasayakiBook = $0 }
-                                    )
-                                }
+                            return ShelfGeometry(width: proxy.size.width, fold: nil)
+                        } action: { old, new in
+                            let moved = old.fold != nil && new.fold != nil && old.fold?.leading != new.fold?.leading
+                            withAnimation(isShelfVisible && !moved && old.width == new.width ? .snappy : nil) {
+                                fold = new.fold
                             }
                         }
-                    }
-                    .navigationTitle("Books")
-                    .scrollIndicators(.hidden)
-                    .applyIf(userConfig.enableSync && GoogleDriveAuth.shared.isAuthenticated) { view in
-                        view.refreshable {
-                            await viewModel.loadGoogleDriveBooks()
-                        }
-                    }
-                    .toolbar {
-                        toolbarContent
-                    }
-                    .onAppear {
-                        viewModel.loadBooks()
-                        Task {
-                            if userConfig.enableSync && GoogleDriveAuth.shared.isAuthenticated && !didLoadGDrive {
-                                await viewModel.loadGoogleDriveBooks(suppressOfflineErrors: true)
-                                didLoadGDrive = true
+                    ShelfCollectionView(
+                        viewModel: viewModel,
+                        fold: fold,
+                        onRefresh: userConfig.enableSync && GoogleDriveAuth.shared.isAuthenticated(for: userConfig.syncProvider) ? { await viewModel.loadGoogleDriveBooks() } : nil,
+                        onSelect: openBook,
+                        onMatch: { sasayakiBook = $0 },
+                        onSelectingChange: { selecting in
+                            withAnimation {
+                                isSelecting = selecting
                             }
                         }
-                    }
-                    .fileImporter(
-                        isPresented: $viewModel.isImporting,
-                        allowedContentTypes: [.epub],
-                        allowsMultipleSelection: true,
-                        onCompletion: viewModel.importBooks
                     )
-                    .sheet(isPresented: $showShelfManagement) {
-                        ShelfManagementView(viewModel: viewModel)
-                    }
-                    .sheet(item: $sasayakiBook) { book in
-                        SasayakiMatchView(book: book, viewModel: viewModel)
-                    }
-                    .alert(
-                        "Delete \(selectedBooks.count) book(s)?",
-                        isPresented: $showBulkDeleteConfirmation
-                    ) {
-                        Button("Delete", role: .destructive) {
-                            viewModel.deleteBooks(selectedBooks)
-                            clearSelection()
+                    .ignoresSafeArea()
+                }
+                .toolbar(isSelecting ? .hidden : .visible, for: .tabBar)
+                .onDisappear {
+                    isShelfVisible = false
+                }
+                .onReceive(NotificationCenter.default.publisher(for: SyncStorage.booksChangedNotification)) { _ in
+                    viewModel.scheduleReload()
+                }
+                .onAppear {
+                    isShelfVisible = true
+                    viewModel.loadBooks()
+                    Task {
+                        if userConfig.enableSync && GoogleDriveAuth.shared.isAuthenticated(for: userConfig.syncProvider) && !didLoadGDrive {
+                            await viewModel.loadGoogleDriveBooks(suppressOfflineErrors: true)
+                            didLoadGDrive = true
                         }
-                        Button("Cancel", role: .cancel) { }
                     }
                 }
-                .onChange(of: selectedTab) {
-                    clearSelection()
+                .fileImporter(
+                    isPresented: $viewModel.isImporting,
+                    allowedContentTypes: [.epub],
+                    allowsMultipleSelection: true,
+                    onCompletion: viewModel.importBooks
+                )
+                .sheet(item: $sasayakiBook) { book in
+                    SasayakiMatchView(book: book, viewModel: viewModel)
                 }
             }
             
@@ -129,48 +111,35 @@ struct BookshelfView: View {
             }
             
             Tab("Settings", systemImage: "gearshape", value: 3) {
-                NavigationStack {
-                    List {
-                        Button {
-                            settingsRoute = .dictionaries
-                        } label: {
+                NavigationSplitView(columnVisibility: .constant(.all)) {
+                    List(selection: $settingsRoute) {
+                        NavigationLink(value: SettingsRoute.dictionaries) {
                             Label("Dictionaries", systemImage: "character.book.closed.ja")
                         }
-                        .foregroundStyle(.primary)
-                        Button {
-                            settingsRoute = .anki
-                        } label: {
+                        NavigationLink(value: SettingsRoute.anki) {
                             Label("Anki", systemImage: "tray.full")
                         }
-                        .foregroundStyle(.primary)
-                        Button {
-                            settingsRoute = .appearance
-                        } label: {
+                        NavigationLink(value: SettingsRoute.appearance) {
                             Label("Appearance", systemImage: "paintpalette")
                         }
-                        .foregroundStyle(.primary)
-                        Button {
-                            settingsRoute = .advanced
-                        } label: {
+                        NavigationLink(value: SettingsRoute.advanced) {
                             Label("Advanced", systemImage: "gearshape.2")
                         }
-                        .foregroundStyle(.primary)
                         
                         Section {
                             Link(destination: URL(string: "https://github.com/Manhhao/Hoshi-Reader/issues")!) {
                                 Label("Report an Issue", systemImage: "exclamationmark.bubble")
                             }
-                            Button {
-                                settingsRoute = .about
-                            } label: {
+                            .foregroundStyle(.tint)
+                            NavigationLink(value: SettingsRoute.about) {
                                 Label("About", systemImage: "info.circle")
                             }
-                            .foregroundStyle(.primary)
                         }
                     }
                     .navigationTitle("Settings")
-                    .navigationDestination(item: $settingsRoute) { route in
-                        switch route {
+                } detail: {
+                    NavigationStack {
+                        switch settingsRoute {
                         case .dictionaries:
                             DictionaryView()
                         case .anki:
@@ -181,19 +150,49 @@ struct BookshelfView: View {
                             AdvancedView()
                         case .about:
                             AboutView()
+                        case nil:
+                            EmptyView()
                         }
+                    }
+                    .id(settingsRoute)
+                }
+                .navigationSplitViewStyle(.balanced)
+                .ignoresSafeArea(edges: .top)
+                .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
+                    if sizeClass == .regular && settingsRoute == nil {
+                        settingsRoute = .appearance
                     }
                 }
             }
         }
+        .onChange(of: selectedBook) { old, new in
+            if let book = new {
+                let presented = readerWindow.present(content: {
+                    ReaderLoader(book: book, skipSyncOnOpen: skipSyncOnOpen)
+                        .environment(userConfig)
+                }) {
+                    if selectedBook?.id == book.id {
+                        selectedBook = nil
+                    }
+                }
+                if !presented {
+                    selectedBook = nil
+                }
+            } else if old != nil {
+                viewModel.loadBooks()
+                readerWindow.dismiss()
+            }
+        }
         .onChange(of: pendingTab) { _, tab in
             if let tab {
+                selectedBook = nil
                 selectedTab = tab
                 pendingTab = nil
             }
         }
         .onChange(of: pendingLookup) { _, text in
             if let text {
+                selectedBook = nil
                 selectedTab = 1
                 dictionaryRoute = DictionaryRoute(query: text)
                 pendingLookup = nil
@@ -201,24 +200,25 @@ struct BookshelfView: View {
         }
         .onChange(of: pendingImportURL) { _, url in
             if let url {
-                navigationPath = NavigationPath()
                 if url.pathExtension == "colpkg" || url.pathExtension == "apkg" {
                     do {
-                        try AnkiManager.shared.importAnkiBackup(from: url)
+                        try AnkiSyncManager.shared.importBackup(from: url)
                     } catch {
                         viewModel.errorMessage = error.localizedDescription
                         viewModel.shouldShowError = true
                     }
+                    viewModel.clearInbox()
                 } else {
-                    viewModel.importBook(result: .success(url))
+                    Task {
+                        await viewModel.importBook(result: .success(url))
+                        viewModel.clearInbox()
+                    }
                 }
-                viewModel.clearInbox()
                 pendingImportURL = nil
             }
         }
         .onChange(of: pendingRemoteImportURL) { _, url in
             if let url {
-                navigationPath = NavigationPath()
                 viewModel.importRemoteBook(from: url)
                 pendingRemoteImportURL = nil
             }
@@ -248,114 +248,22 @@ struct BookshelfView: View {
             guard !setInitialTab else {
                 return
             }
+            
             selectedTab = userConfig.dictionaryTabDefault ? 1 : 0
             setInitialTab = true
         }
     }
     
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        if isSelecting {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Done") {
-                    clearSelection()
-                }
-                .fontWeight(.semibold)
-            }
-            
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        viewModel.moveBooks(selectedBooks, to: nil)
-                        clearSelection()
-                    } label: {
-                        Label("None", systemImage: "tray")
-                    }
-                    ForEach(viewModel.shelves, id: \.name) { shelf in
-                        Button {
-                            viewModel.moveBooks(selectedBooks, to: shelf.name)
-                            clearSelection()
-                        } label: {
-                            Label(shelf.name, systemImage: "folder")
-                        }
-                    }
-                } label: {
-                    Image(systemName: "folder")
-                }
-                .disabled(selectedBooks.isEmpty)
-            }
-            
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showBulkDeleteConfirmation = true
-                } label: {
-                    Image(systemName: "trash")
-                }
-                .disabled(selectedBooks.isEmpty)
+    private func openBook(_ book: BookMetadata) {
+        if book.epub == nil {
+            viewModel.downloadBook(book) { downloaded in
+                skipSyncOnOpen = GoogleDriveSyncManager.shared.errorMessage == nil
+                selectedBook = downloaded
             }
         } else {
-            ToolbarItem(placement: .topBarLeading) {
-                Menu {
-                    Section {
-                        Text("Sorting by...")
-                            .foregroundStyle(.secondary)
-                        Picker("Sort", selection: Bindable(userConfig).bookshelfSortOption) {
-                            ForEach(SortOption.allCases) { option in
-                                label(for: option)
-                                    .tag(option)
-                            }
-                        }
-                    }
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                }
-            }
-            
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    withAnimation(.default.speed(2)) {
-                        isSelecting = true
-                    }
-                } label: {
-                    Image(systemName: "checklist")
-                }
-            }
-            
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showShelfManagement = true
-                } label: {
-                    Image(systemName: "folder.badge.gearshape")
-                }
-            }
-            
-            if #available(iOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            }
-            
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    viewModel.isImporting = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-            }
-        }
-    }
-    
-    private func clearSelection() {
-        withAnimation(.default.speed(2)) {
-            isSelecting = false
-            selectedBooks.removeAll()
-        }
-    }
-    
-    private func label(for sortOption: SortOption) -> some View {
-        switch sortOption {
-        case .recent:
-            Label(LocalizedStringKey("Sort Option Recent"), systemImage: sortOption.icon)
-        case .title:
-            Label(LocalizedStringKey("Sort Option Title"), systemImage: sortOption.icon)
+            viewModel.openTarget = nil
+            skipSyncOnOpen = false
+            selectedBook = book
         }
     }
 }
@@ -371,4 +279,9 @@ private enum SettingsRoute: Hashable {
 private struct DictionaryRoute {
     let id = UUID()
     var query: String = ""
+}
+
+nonisolated private struct ShelfGeometry: Equatable {
+    let width: CGFloat
+    let fold: ShelfFold?
 }

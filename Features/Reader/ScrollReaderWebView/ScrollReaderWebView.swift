@@ -11,14 +11,18 @@ import SwiftUI
 import UIKit
 
 struct ScrollReaderWebView: UIViewRepresentable {
+    @Environment(\.readerViewController) private var readerViewController
     let userConfig: UserConfig
     let viewportWidth: Int
+    var topInset: CGFloat = 0
+    var bottomInset: CGFloat = 0
     let bridge: WebViewBridge
     let textColor: String?
     let sasayakiTextColor: Color
     let sasayakiBackgroundColor: Color
-    var onNextChapter: () -> Bool
-    var onPreviousChapter: () -> Bool
+    let sasayakiUnderlineColor: Color
+    var onNextSpine: () -> Bool
+    var onPreviousSpine: () -> Bool
     var onSaveBookmark: (Double) -> Void
     var onInternalLink: (URL) -> Bool
     var onInternalJump: (Double) -> Void
@@ -62,9 +66,8 @@ struct ScrollReaderWebView: UIViewRepresentable {
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            webView.scrollView.contentInsetAdjustmentBehavior = .never
-        }
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        readerViewController.value?.setReaderScrollView(webView.scrollView)
         webView.scrollView.delegate = context.coordinator
         webView.scrollView.alwaysBounceVertical = !userConfig.verticalWriting
         webView.scrollView.alwaysBounceHorizontal = userConfig.verticalWriting
@@ -85,6 +88,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
         tap.delegate = context.coordinator
         tap.cancelsTouchesInView = false
         tap.delaysTouchesEnded = false
+        tap.require(toFail: webView.scrollView.panGestureRecognizer)
         webView.addGestureRecognizer(tap)
         
         context.coordinator.webView = webView
@@ -104,7 +108,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
             bridge.pendingCommands.removeAll()
             for command in commands {
                 switch command {
-                case .loadChapter(let url, let progress, let fragment, let sasayakiCues, let highlights):
+                case .loadSpine(let url, let progress, let fragment, let sasayakiCues, let highlights):
                     context.coordinator.currentURL = url
                     context.coordinator.pendingProgress = progress
                     context.coordinator.pendingFragment = fragment
@@ -133,11 +137,14 @@ struct ScrollReaderWebView: UIViewRepresentable {
                     } else {
                         webView.evaluateJavaScript("document.documentElement.style.removeProperty('--hoshi-text-color')") { _, _ in }
                     }
-                case .updateSasayakiColors(let textHex, let backgroundHex):
+                case .updateSasayakiColors(let textHex, let backgroundHex, let underlineHex):
                     webView.evaluateJavaScript("""
                         document.documentElement.style.setProperty('--hoshi-sasayaki-text-color', '\(textHex)');
                         document.documentElement.style.setProperty('--hoshi-sasayaki-background-color', '\(backgroundHex)');
+                        document.documentElement.style.setProperty('--hoshi-sasayaki-underline-color', '\(underlineHex)');
                     """) { _, _ in }
+                case .updateSasayakiUnderlineThickness(let thickness):
+                    webView.evaluateJavaScript("document.documentElement.style.setProperty('--hoshi-sasayaki-underline-thickness', '\(thickness)px')") { _, _ in }
                 case .applySasayakiCues(let cues, let completion):
                     webView.evaluateJavaScript("window.hoshiReader.applySasayakiCues(\(cues))") { _, _ in completion?() }
                 case .highlightSasayakiCue(let id, let reveal):
@@ -166,12 +173,14 @@ struct ScrollReaderWebView: UIViewRepresentable {
                     webView.evaluateJavaScript("window.hoshiHighlights.removeHighlight(\(literal))") { _, _ in }
                 case .showSearchHighlight(let offset, let length):
                     webView.evaluateJavaScript("window.hoshiHighlights.showSearchHighlight(\(offset), \(length))") { _, _ in }
+                case .paginate:
+                    break
                 }
             }
             return
         }
         
-        if context.coordinator.currentURL == nil, let url = bridge.chapterURL {
+        if context.coordinator.currentURL == nil, let url = bridge.spineURL {
             context.coordinator.currentURL = url
             context.coordinator.pendingProgress = bridge.progress
             context.coordinator.pendingFragment = nil
@@ -316,7 +325,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
             let textColorCss = """
             @media (prefers-color-scheme: light) { :root { --hoshi-text-color: #000; } }
             @media (prefers-color-scheme: dark) { :root { --hoshi-text-color: #fff; } }
-            html, body { color: var(--hoshi-text-color) !important; }
+            html, body { color: var(--hoshi-text-color) !important; background-color: transparent !important; }
             """
             
             let textColorOverrideJs: String = {
@@ -360,13 +369,17 @@ struct ScrollReaderWebView: UIViewRepresentable {
             
             let verticalPadding = parent.userConfig.verticalWriting ? Double(parent.userConfig.verticalPadding) : 0
             let horizontalPadding = parent.userConfig.verticalWriting ? 0 : Double(parent.userConfig.horizontalPadding)
-            let bottomOverlap = parent.userConfig.verticalWriting ? parent.userConfig.fontSize : 0
-            let bottomPaddingCss = parent.userConfig.verticalWriting && bottomOverlap > 0
-            ? "padding-bottom: calc(\(verticalPadding / 2)vh + \(bottomOverlap)px) !important;"
+            let bottomInset = Double(parent.bottomInset)
+            let bottomPaddingCss = bottomInset > 0
+            ? "padding-bottom: calc(\(verticalPadding / 2)vh + \(bottomInset)px) !important;"
+            : ""
+            let topInset = Double(parent.topInset)
+            let topPaddingCss = topInset > 0
+            ? "padding-top: calc(\(verticalPadding / 2)vh + \(topInset)px) !important;"
             : ""
             
             let imgWidth = parent.userConfig.verticalWriting ? "none" : "\(100 - horizontalPadding)vw"
-            let imgHeight = parent.userConfig.verticalWriting ? "calc(\(100 - verticalPadding)vh - \(Double(bottomOverlap) * (100 - verticalPadding) / 100)px)" : "none"
+            let imgHeight = parent.userConfig.verticalWriting ? "calc(\(100 - verticalPadding)vh - \(topInset + bottomInset)px)" : "none"
             
             var gridCss = ""
             if !parent.userConfig.justifyText {
@@ -377,6 +390,26 @@ struct ScrollReaderWebView: UIViewRepresentable {
                 """
             }
             
+            let hiddenFuriganaCss = parent.userConfig.verticalWriting
+            ? """
+            ruby.furigana-hidden > rt {
+                color: transparent !important;
+                background-image: linear-gradient(rgba(150, 150, 150, 0.75), rgba(150, 150, 150, 0.75)) !important;
+                background-size: 0.14em 100% !important;
+                background-position: left center !important;
+                background-repeat: no-repeat !important;
+            }
+            """
+            : """
+            ruby.furigana-hidden > rt {
+                color: transparent !important;
+                background-image: linear-gradient(rgba(150, 150, 150, 0.75), rgba(150, 150, 150, 0.75)) !important;
+                background-size: 100% 0.14em !important;
+                background-position: center bottom !important;
+                background-repeat: no-repeat !important;
+            }
+            """
+            	
             var dimmedFuriganaCss = ""
             if parent.userConfig.furiganaMode == .dimmed {
                 dimmedFuriganaCss = """
@@ -391,6 +424,8 @@ struct ScrollReaderWebView: UIViewRepresentable {
             :root {
                 --hoshi-sasayaki-text-color: \(UIColor(parent.sasayakiTextColor).hexString);
                 --hoshi-sasayaki-background-color: \(UIColor(parent.sasayakiBackgroundColor).hexString);
+                --hoshi-sasayaki-underline-color: \(UIColor(parent.sasayakiUnderlineColor).hexString);
+                --hoshi-sasayaki-underline-thickness: \(parent.userConfig.sasayakiUnderlineThickness)px;
             }
             html, body {
                 margin: 0 !important;
@@ -405,6 +440,7 @@ struct ScrollReaderWebView: UIViewRepresentable {
                 \(textSpacingCss)
                 box-sizing: border-box !important;
                 padding: \(verticalPadding / 2)vh \(horizontalPadding / 2)vw !important;
+                \(topPaddingCss)
                 \(bottomPaddingCss)
                 \(gridCss)
             }
@@ -450,20 +486,17 @@ struct ScrollReaderWebView: UIViewRepresentable {
             ruby > rt, ruby > rp {
                 -webkit-user-select: none;
             }
-            ruby.furigana-hidden > rt,
-            ruby.furigana-hidden > rp {
+            ruby.furigana-hidden > rp,
+            ruby.furigana-hidden > rt > * {
                 visibility: hidden !important;
             }
             \(dimmedFuriganaCss)
-            ruby.furigana-hidden {
-                text-decoration-line: underline !important;
-                text-decoration-style: dotted !important;
-                text-decoration-color: rgba(160, 160, 160, 0.8) !important;
-                text-underline-offset: 0.05em !important;
-            }
+            \(hiddenFuriganaCss)
             .hoshi-sasayaki-cue.hoshi-sasayaki-active {
                 color: var(--hoshi-sasayaki-text-color) !important;
                 background-color: var(--hoshi-sasayaki-background-color) !important;
+                text-decoration: underline var(--hoshi-sasayaki-underline-color) var(--hoshi-sasayaki-underline-thickness) !important;
+                text-underline-position: under right !important;
             }
             \(HighlightColor.css)
             \(paragraphSpacingCss)
@@ -751,14 +784,14 @@ struct ScrollReaderWebView: UIViewRepresentable {
             
             if scrolledPastEnd {
                 webView?.scrollView.delegate = nil
-                if parent.onNextChapter() {
+                if parent.onNextSpine() {
                     webView?.alpha = 0
                 } else {
                     webView?.scrollView.delegate = self
                 }
             } else if scrolledPastStart {
                 webView?.scrollView.delegate = nil
-                if parent.onPreviousChapter() {
+                if parent.onPreviousSpine() {
                     webView?.alpha = 0
                 } else {
                     webView?.scrollView.delegate = self

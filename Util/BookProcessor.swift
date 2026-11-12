@@ -8,11 +8,13 @@
 
 import EPUBKit
 import Foundation
+import ImageIO
 
-struct BookProcessor {
+nonisolated struct BookProcessor {
     static func process(document: EPUBDocument) -> BookInfo {
         var chapterInfo: [String: BookInfo.ChapterInfo] = [:]
         var images: [String] = []
+        var imagePages: [String: BookInfo.ImagePage] = [:]
         var seenImages: Set<String> = []
         var total = 0
         let tocFragments = collectTOCFragments(document.tableOfContents)
@@ -26,7 +28,12 @@ struct BookProcessor {
                 let offsets = tocFragments[manifestItem.path].map { fragmentOffsets(in: content, fragments: $0) }
                 chapterInfo[manifestItem.path] = BookInfo.ChapterInfo(spineIndex: index, currentTotal: total, chapterCount: count, fragmentOffsets: offsets)
                 total += count
-                for image in imagePaths(in: content, path: path, contentDirectory: document.contentDirectory) {
+                let chapterImages = imagePaths(in: content, path: path, contentDirectory: document.contentDirectory)
+                if count == 0, chapterImages.count == 1 {
+                    imagePages[String(index)] = imagePage(chapterImages[0], contentDirectory: document.contentDirectory)
+                }
+                
+                for image in chapterImages {
                     if !seenImages.contains(image) {
                         images.append(image)
                         seenImages.insert(image)
@@ -34,7 +41,7 @@ struct BookProcessor {
                 }
             }
         }
-        return BookInfo(characterCount: total, chapterInfo: chapterInfo, images: images)
+        return BookInfo(characterCount: total, chapterInfo: chapterInfo, images: images, imagePages: imagePages)
     }
     
     private static func collectTOCFragments(_ toc: EPUBTableOfContents) -> [String: Set<String>] {
@@ -68,7 +75,7 @@ struct BookProcessor {
     }
     
     private static let imageExtensions: Set<String> = ["jpg", "jpeg", "png"]
-    private static let imageRegex = #/<(?:img|image)\b(?![^>]*\bclass="[^"]*\bgaiji)[^>]*?(?:src|xlink:href)="([^"]+)"/#
+    nonisolated(unsafe) private static let imageRegex = #/<(?:img|image)\b(?![^>]*\bclass="[^"]*\bgaiji)[^>]*?(?:src|xlink:href)="([^"]+)"/#
     
     private static func imagePaths(in html: String, path: URL, contentDirectory: URL) -> [String] {
         let chapterPath = path.deletingLastPathComponent()
@@ -82,5 +89,25 @@ struct BookProcessor {
             }
             return String(fullPath.dropFirst(base.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         }
+    }
+    
+    private static func imagePage(_ path: String, contentDirectory: URL) -> BookInfo.ImagePage? {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 16] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(contentDirectory.appendingPathComponent(path) as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              max(width, height) > 256,
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options),
+              let context = CGContext(data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue),
+              let data = context.data else {
+            return nil
+        }
+        
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        context.draw(thumbnail, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        let pixels = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: 16 * 16)
+        return BookInfo.ImagePage(wide: width > height, blank: pixels.max()! - pixels.min()! < 24, path: path)
     }
 }

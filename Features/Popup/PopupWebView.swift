@@ -146,23 +146,85 @@ class DocumentResourceHandler: NSObject, WKURLSchemeHandler {
     }
 }
 
+class PopupWKWebView: WKWebView {
+    var html = ""
+    var isLoaded = false
+}
+
+@MainActor
+class PopupWebViewPool: NSObject, WKNavigationDelegate {
+    static let shared = PopupWebViewPool()
+    private var spares: [PopupWKWebView] = []
+    private var isActive = false
+    
+    private var html: String {
+        PopupWebView.constructHtml(content: #"<div id="entries-container"></div>"#, scale: CGFloat(UserConfig.shared.popupScale), scanNonJapaneseText: UserConfig.shared.scanNonJapaneseText, scanLength: UserConfig.shared.scanLength)
+    }
+    
+    func activate() {
+        isActive = true
+        let html = html
+        while spares.count < 2 {
+            spares.append(load(html))
+        }
+    }
+    
+    func deactivate() {
+        isActive = false
+        spares.removeAll()
+    }
+    
+    func take() -> PopupWKWebView {
+        let html = html
+        spares.removeAll { $0.html != html }
+        let webView = spares.isEmpty ? load(html) : spares.removeFirst()
+        if spares.isEmpty && isActive {
+            spares.append(load(html))
+        }
+        return webView
+    }
+    
+    func recycle(_ webView: PopupWKWebView) {
+        guard isActive, spares.count < 2, webView.isLoaded, webView.html == html else {
+            return
+        }
+        webView.navigationDelegate = self
+        webView.evaluateJavaScript("window.resetPopup()")
+        spares.append(webView)
+    }
+    
+    private func load(_ html: String) -> PopupWKWebView {
+        let webView = PopupWebView.makeWebView()
+        webView.html = html
+        webView.navigationDelegate = self
+        webView.loadHTMLString(html, baseURL: Bundle.main.resourceURL)
+        return webView
+    }
+    
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        (webView as! PopupWKWebView).isLoaded = true
+    }
+    
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        spares.removeAll { $0 === webView }
+    }
+}
+
 struct PopupWebView: UIViewRepresentable {
-    let content: String
+    let script: String
     let position: CGPoint
     var scale: CGFloat = 1.0
     var clearSelection: Bool
     var dictionaryStyles: [String: String] = [:]
     var lookupEntries: [[String: Any]] = []
-    var scanNonJapaneseText: Bool = true
-    var scanLength: Int = 16
     var backTrigger: Bool = false
     var forwardTrigger: Bool = false
     var onMine: (([String: String], UUID) async -> Bool)? = nil
     var onTextSelected: ((SelectionData) -> Int?)? = nil
     var onTapOutside: (() -> Void)? = nil
     var onSwipeDismiss: (() -> Void)? = nil
-    var onRedirect: ((String) -> [[String: Any]])? = nil
-    var onKanjiRedirect: ((String) -> [String: Any]?)? = nil
+    var onRedirect: ((String) -> Void)? = nil
+    var onKanjiRedirect: (() -> Void)? = nil
     var scrollViewBounces: Bool = false
     var onScrollViewOffsetChanged: ((CGFloat) -> Void)? = nil
     var onScrollViewWillBeginDragging: (() -> Void)? = nil
@@ -171,15 +233,15 @@ struct PopupWebView: UIViewRepresentable {
     
     private static let swipeDismissJs = """
     (function() {
-        if (!window.swipeThreshold) {
-            return;
-        }
         var startX, startY;
         document.addEventListener('touchstart', function(e) {
             startX = e.touches[0].clientX;
             startY = e.touches[0].clientY;
         });
         document.addEventListener('touchend', function(e) {
+            if (!window.swipeThreshold) {
+                return;
+            }
             var dx = e.changedTouches[0].clientX - startX;
             var dy = e.changedTouches[0].clientY - startY;
             var hasSelection = window.getSelection().toString();
@@ -195,8 +257,25 @@ struct PopupWebView: UIViewRepresentable {
         Coordinator(parent: self)
     }
     
-    func makeUIView(context: Context) -> WKWebView {
+    static func makeWebView() -> PopupWKWebView {
         let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(AudioHandler(), forURLScheme: "audio")
+        config.setURLSchemeHandler(ImageHandler(), forURLScheme: "image")
+        config.setURLSchemeHandler(DocumentResourceHandler(), forURLScheme: "local-resources")
+        config.mediaTypesRequiringUserActionForPlayback = []
+        
+        let webView = PopupWKWebView(frame: .zero, configuration: config)
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.isScrollEnabled = true
+        webView.scrollView.keyboardDismissMode = .onDrag
+        webView.scrollView.showsHorizontalScrollIndicator = false
+        return webView
+    }
+    
+    func makeUIView(context: Context) -> WKWebView {
+        let webView = PopupWebViewPool.shared.take()
+        let config = webView.configuration
         config.userContentController.add(context.coordinator, name: "openLink")
         config.userContentController.add(context.coordinator, name: "textSelected")
         config.userContentController.add(context.coordinator, name: "tapOutside")
@@ -209,18 +288,7 @@ struct PopupWebView: UIViewRepresentable {
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "getEntries")
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "lookupRedirect")
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "kanjiRedirect")
-        config.setURLSchemeHandler(AudioHandler(), forURLScheme: "audio")
-        config.setURLSchemeHandler(ImageHandler(), forURLScheme: "image")
-        config.setURLSchemeHandler(DocumentResourceHandler(), forURLScheme: "local-resources")
-        config.mediaTypesRequiringUserActionForPlayback = []
-        
-        let webView = WKWebView(frame: .zero, configuration: config)
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
-        webView.scrollView.isScrollEnabled = true
         webView.scrollView.bounces = scrollViewBounces
-        webView.scrollView.keyboardDismissMode = .onDrag
-        webView.scrollView.showsHorizontalScrollIndicator = false
         webView.scrollView.delegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         context.coordinator.webView = webView
@@ -229,11 +297,12 @@ struct PopupWebView: UIViewRepresentable {
     
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.parent = self
-        if !context.coordinator.wasLoaded {
-            context.coordinator.currentContent = content
-            context.coordinator.wasLoaded = true
-            let html = constructHtml(content: content)
-            webView.loadHTMLString(html, baseURL: Bundle.main.resourceURL)
+        if context.coordinator.currentScript != script {
+            context.coordinator.currentScript = script
+            if (webView as! PopupWKWebView).isLoaded {
+                webView.evaluateJavaScript("window.resetPopup()")
+                context.coordinator.show(in: webView)
+            }
         }
         
         if context.coordinator.clearSelection != clearSelection {
@@ -253,7 +322,9 @@ struct PopupWebView: UIViewRepresentable {
     }
     
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
-        coordinator.removeWordAddedObserver()
+        coordinator.removeObservers()
+        coordinator.removeButtons()
+        PopupWebViewPool.shared.recycle(webView as! PopupWKWebView)
         Task {
             await WordAudioPlayer.shared.stop(id: coordinator.id)
         }
@@ -273,8 +344,7 @@ struct PopupWebView: UIViewRepresentable {
     
     class Coordinator: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate, UIScrollViewDelegate {
         var parent: PopupWebView
-        var currentContent: String = ""
-        var wasLoaded: Bool = false
+        var currentScript: String?
         var clearSelection: Bool = false
         var lastBackTrigger: Bool = false
         var lastForwardTrigger: Bool = false
@@ -282,13 +352,13 @@ struct PopupWebView: UIViewRepresentable {
         weak var webView: WKWebView?
         private var buttons: [String: UIButton] = [:]
         private var buttonActions: [UIButton: (kind: String, entryIndex: Int, slotIndex: Int)] = [:]
-        private var wordAddedObserver: NSObjectProtocol?
+        private var observers: [NSObjectProtocol] = []
         let id = UUID()
         
         init(parent: PopupWebView) {
             self.parent = parent
             super.init()
-            wordAddedObserver = NotificationCenter.default.addObserver(
+            observers.append(NotificationCenter.default.addObserver(
                 forName: AnkiManager.wordAddedNotification,
                 object: nil,
                 queue: .main
@@ -296,14 +366,27 @@ struct PopupWebView: UIViewRepresentable {
                 MainActor.assumeIsolated {
                     self?.webView?.evaluateJavaScript("recheckDuplicates()")
                 }
-            }
+            })
+            observers.append(NotificationCenter.default.addObserver(
+                forName: AnkiManager.ankiConnectNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.webView?.evaluateJavaScript("window.isAnkiConnectReachable = \(AnkiManager.shared.isAnkiConnectReachable); recheckDuplicates()")
+                }
+            })
         }
         
-        func removeWordAddedObserver() {
-            if let wordAddedObserver {
-                NotificationCenter.default.removeObserver(wordAddedObserver)
-                self.wordAddedObserver = nil
-            }
+        func removeObservers() {
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers.removeAll()
+        }
+        
+        func removeButtons() {
+            buttons.values.forEach { $0.removeFromSuperview() }
+            buttons.removeAll()
+            buttonActions.removeAll()
         }
         
         private func updateButtons(_ rects: [[String: Any]], in webView: WKWebView) {
@@ -435,16 +518,29 @@ struct PopupWebView: UIViewRepresentable {
         }
         
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            (webView as! PopupWKWebView).isLoaded = true
+            show(in: webView)
+        }
+        
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            (webView as! PopupWKWebView).isLoaded = false
+        }
+        
+        func show(in webView: WKWebView) {
             entries = parent.lookupEntries
             webView.callAsyncJavaScript(
-                """
+                parent.script + """
                 window.dictionaryStyles = dictionaryStyles;
                 window.entryCount = entryCount;
+                window.lookupEntries = initialEntries;
+                window.isAnkiConnectReachable = isAnkiConnectReachable;
                 window.renderPopup();
                 """,
                 arguments: [
                     "dictionaryStyles": parent.dictionaryStyles,
                     "entryCount": entries.count,
+                    "initialEntries": Array(entries.prefix(4)),
+                    "isAnkiConnectReachable": AnkiManager.shared.isAnkiConnectReachable,
                 ],
                 in: nil,
                 in: .page,
@@ -469,11 +565,19 @@ struct PopupWebView: UIViewRepresentable {
                 return (Array(entries[start..<start + count]), nil)
             }
             if message.name == "lookupRedirect", let query = message.body as? String {
-                entries = parent.onRedirect?(query) ?? []
-                return (entries.count, nil)
+                let results = LookupEngine.shared.lookup(query, maxResults: UserConfig.shared.maxResults, scanLength: UserConfig.shared.scanLength)
+                entries = PopupView.buildLookupEntries(lookupResults: results)
+                if !entries.isEmpty {
+                    parent.onRedirect?(query)
+                }
+                return (["count": entries.count, "entries": Array(entries.prefix(4))], nil)
             }
             if message.name == "kanjiRedirect", let kanji = message.body as? String {
-                return (parent.onKanjiRedirect?(kanji) ?? nil, nil)
+                let data = LookupEngine.shared.queryKanji(kanji)
+                if data != nil {
+                    parent.onKanjiRedirect?()
+                }
+                return (data, nil)
             }
             return (nil, nil)
         }
@@ -535,7 +639,7 @@ struct PopupWebView: UIViewRepresentable {
         }
     }
     
-    private func constructHtml(content: String) -> String {
+    static func constructHtml(content: String, scale: CGFloat, scanNonJapaneseText: Bool, scanLength: Int) -> String {
         """
         <!DOCTYPE html>
         <html>

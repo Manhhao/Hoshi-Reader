@@ -13,7 +13,7 @@
 		48568CD32F1EC9A400F9C126 /* EPUBKit in Frameworks */ = {isa = PBXBuildFile; productRef = 48568CD22F1EC9A400F9C126 /* EPUBKit */; };
 		48BC0BDF2F5C316B00EDAC3F /* CHoshiDicts in Frameworks */ = {isa = PBXBuildFile; productRef = 48BC0BDE2F5C316B00EDAC3F /* CHoshiDicts */; };
 		48C8125F2F5F47C000127630 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */; };
-		48F0AF182FF5750F004B75F8 /* SwiftLAME in Frameworks */ = {isa = PBXBuildFile; productRef = 48F0AF172FF5750F004B75F8 /* SwiftLAME */; };
+		48F0AF182FF5750F004B75F8 /* LAME in Frameworks */ = {isa = PBXBuildFile; productRef = 48F0AF172FF5750F004B75F8 /* LAME */; };
 		48FE8D502F76AB88002C2C49 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 48FE8D462F76AB88002C2C49 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		90F2F2662FBCA7C000FEABB6 /* Dictionaries.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 90F2F2642FBCA7C000FEABB6 /* Dictionaries.xcstrings */; };
 		90F2F2672FBCA7C000FEABB6 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 90F2F2652FBCA7C000FEABB6 /* Localizable.xcstrings */; };
@@ -46,58 +46,16 @@
 /* Begin PBXFileReference section */
 		48568A462F1E7F5C00F9C126 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		48568A472F1E7F5C00F9C126 /* HoshiIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = HoshiIcon.icon; sourceTree = "<group>"; };
+		48B13D98305C7190007D3916 /* Hoshi Reader.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Hoshi Reader.entitlements"; sourceTree = "<group>"; };
 		48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		48D95BC52F1BF4D80074AD70 /* Hoshi Reader.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Hoshi Reader.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		48FE8D462F76AB88002C2C49 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		90F2F2642FBCA7C000FEABB6 /* Dictionaries.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Dictionaries.xcstrings; sourceTree = "<group>"; };
 		90F2F2652FBCA7C000FEABB6 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		D2A863B97BAE4578ADF2B9F4 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		48568A912F1E926300F9C126 /* Exceptions for "App" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				HoshiReader.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
-		48568A922F1E926300F9C126 /* Exceptions for "Core" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				AnkiManager.swift,
-				BookStorage.swift,
-				DictionaryManager.swift,
-				FontManager.swift,
-				LocalFileServer.swift,
-				LookupEngine.swift,
-				StatisticsStorage.swift,
-				UserConfig.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
-		48568A932F1E926300F9C126 /* Exceptions for "Models" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Anki.swift,
-				Book.swift,
-				Dictionary.swift,
-				Highlight.swift,
-				Sasayaki.swift,
-				Statistics.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
-		48568A942F1E926300F9C126 /* Exceptions for "Util" folder in "Hoshi Reader" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				BookProcessor.swift,
-				CoverImage.swift,
-				CSSSanitizer.swift,
-				Extensions.swift,
-				TtuConverter.swift,
-			);
-			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
-		};
 		48FE8D552F76AB88002C2C49 /* Exceptions for "ShareExtension" folder in "ShareExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -110,17 +68,11 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		48568A622F1E926300F9C126 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A912F1E926300F9C126 /* Exceptions for "App" folder in "Hoshi Reader" target */,
-			);
 			path = App;
 			sourceTree = "<group>";
 		};
 		48568A662F1E926300F9C126 /* Core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A922F1E926300F9C126 /* Exceptions for "Core" folder in "Hoshi Reader" target */,
-			);
 			path = Core;
 			sourceTree = "<group>";
 		};
@@ -131,17 +83,11 @@
 		};
 		48568A7B2F1E926300F9C126 /* Models */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A932F1E926300F9C126 /* Exceptions for "Models" folder in "Hoshi Reader" target */,
-			);
 			path = Models;
 			sourceTree = "<group>";
 		};
 		48568A7D2F1E926300F9C126 /* Util */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48568A942F1E926300F9C126 /* Exceptions for "Util" folder in "Hoshi Reader" target */,
-			);
 			path = Util;
 			sourceTree = "<group>";
 		};
@@ -161,7 +107,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				48568CD32F1EC9A400F9C126 /* EPUBKit in Frameworks */,
-				48F0AF182FF5750F004B75F8 /* SwiftLAME in Frameworks */,
+				48F0AF182FF5750F004B75F8 /* LAME in Frameworks */,
 				482B74F22F4664CB00398222 /* SwiftUIIntrospect in Frameworks */,
 				48BC0BDF2F5C316B00EDAC3F /* CHoshiDicts in Frameworks */,
 			);
@@ -180,6 +126,8 @@
 		48107AAE2F114021009E12D1 = {
 			isa = PBXGroup;
 			children = (
+				D2A863B97BAE4578ADF2B9F4 /* Config.xcconfig */,
+				48B13D98305C7190007D3916 /* Hoshi Reader.entitlements */,
 				90F2F2642FBCA7C000FEABB6 /* Dictionaries.xcstrings */,
 				90F2F2652FBCA7C000FEABB6 /* Localizable.xcstrings */,
 				48568A622F1E926300F9C126 /* App */,
@@ -222,14 +170,18 @@
 				48FE8D4F2F76AB88002C2C49 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				48568A622F1E926300F9C126 /* App */,
+				48568A662F1E926300F9C126 /* Core */,
 				48568A792F1E926300F9C126 /* Features */,
+				48568A7B2F1E926300F9C126 /* Models */,
+				48568A7D2F1E926300F9C126 /* Util */,
 			);
 			name = "Hoshi Reader";
 			packageProductDependencies = (
 				48568CD22F1EC9A400F9C126 /* EPUBKit */,
 				482B74F12F4664CB00398222 /* SwiftUIIntrospect */,
 				48BC0BDE2F5C316B00EDAC3F /* CHoshiDicts */,
-				48F0AF172FF5750F004B75F8 /* SwiftLAME */,
+				48F0AF172FF5750F004B75F8 /* LAME */,
 			);
 			productName = "Hoshi Reader";
 			productReference = 48D95BC52F1BF4D80074AD70 /* Hoshi Reader.app */;
@@ -289,7 +241,7 @@
 				48568CD12F1EC9A400F9C126 /* XCLocalSwiftPackageReference "Libraries/EPUBKit" */,
 				48A18AB92F465F1F00AC8514 /* XCRemoteSwiftPackageReference "SwiftUI-Introspect" */,
 				48BC0BDD2F5C316B00EDAC3F /* XCRemoteSwiftPackageReference "hoshidicts" */,
-				48F0AF152FF574F8004B75F8 /* XCRemoteSwiftPackageReference "SwiftLAME" */,
+				48F0AF152FF574F8004B75F8 /* XCRemoteSwiftPackageReference "swift-lame" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 48107AAE2F114021009E12D1;
@@ -385,7 +337,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 8.6;
+				CURRENT_PROJECT_VERSION = 6.1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = GPLBDQ2MBT;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -407,7 +359,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -454,7 +406,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 8.6;
+				CURRENT_PROJECT_VERSION = 6.1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = GPLBDQ2MBT;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -470,7 +422,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -484,10 +436,12 @@
 		};
 		48107AC32F114021009E12D1 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D2A863B97BAE4578ADF2B9F4 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = HoshiIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = "Hoshi Reader.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = GPLBDQ2MBT;
 				ENABLE_PREVIEWS = YES;
@@ -525,10 +479,12 @@
 		};
 		48107AC42F114021009E12D1 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D2A863B97BAE4578ADF2B9F4 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = HoshiIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = "Hoshi Reader.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -676,9 +632,9 @@
 				kind = branch;
 			};
 		};
-		48F0AF152FF574F8004B75F8 /* XCRemoteSwiftPackageReference "SwiftLAME" */ = {
+		48F0AF152FF574F8004B75F8 /* XCRemoteSwiftPackageReference "swift-lame" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/hidden-spectrum/SwiftLAME.git";
+			repositoryURL = "https://github.com/Manhhao/swift-lame.git";
 			requirement = {
 				branch = main;
 				kind = branch;
@@ -701,10 +657,10 @@
 			package = 48BC0BDD2F5C316B00EDAC3F /* XCRemoteSwiftPackageReference "hoshidicts" */;
 			productName = CHoshiDicts;
 		};
-		48F0AF172FF5750F004B75F8 /* SwiftLAME */ = {
+		48F0AF172FF5750F004B75F8 /* LAME */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 48F0AF152FF574F8004B75F8 /* XCRemoteSwiftPackageReference "SwiftLAME" */;
-			productName = SwiftLAME;
+			package = 48F0AF152FF574F8004B75F8 /* XCRemoteSwiftPackageReference "swift-lame" */;
+			productName = LAME;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
