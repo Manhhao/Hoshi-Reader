@@ -65,6 +65,11 @@ enum FuriganaMode: String, CaseIterable, Codable {
     case hidden = "Hidden"
 }
 
+enum PageTurnStyle: String, CaseIterable, Codable {
+    case curl = "Curl"
+    case card = "Card"
+}
+
 enum CollapseMode: String, CaseIterable, Codable {
     case expandAll = "Expand All"
     case collapseAll = "Collapse All"
@@ -289,8 +294,12 @@ class UserConfig {
         didSet { UserDefaults.standard.set(continuousMode, forKey: "continuousMode") }
     }
     
-    var pageCurl: Bool {
-        didSet { UserDefaults.standard.set(pageCurl, forKey: "pageCurl") }
+    var pageTurnAnimation: Bool {
+        didSet { UserDefaults.standard.set(pageTurnAnimation, forKey: "pageCurl") }
+    }
+    
+    var pageTurnStyle: PageTurnStyle {
+        didSet { UserDefaults.standard.set(pageTurnStyle.rawValue, forKey: "pageTurnStyle") }
     }
     
     var paragraphMode: Bool {
@@ -651,7 +660,9 @@ class UserConfig {
             .flatMap(FuriganaMode.init) ?? (defaults.bool(forKey: "readerHideFurigana") ? .hidden : .off)
         
         self.continuousMode = defaults.object(forKey: "continuousMode") as? Bool ?? false
-        self.pageCurl = defaults.object(forKey: "pageCurl") as? Bool ?? true
+        self.pageTurnAnimation = defaults.object(forKey: "pageCurl") as? Bool ?? true
+        self.pageTurnStyle = defaults.string(forKey: "pageTurnStyle")
+            .flatMap(PageTurnStyle.init) ?? .curl
         self.paragraphMode = defaults.object(forKey: "paragraphMode") as? Bool ?? false
         self.maxSentencesPerPage = defaults.object(forKey: "maxSentencesPerPage") as? Int ?? 0
         self.splitDialogue = defaults.object(forKey: "splitDialogue") as? Bool ?? false

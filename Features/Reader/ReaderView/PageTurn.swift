@@ -1,5 +1,5 @@
 //
-//  PageCurl.swift
+//  PageTurn.swift
 //  Hoshi Reader
 //
 //  Copyright © 2026 Manhhao.
@@ -9,7 +9,7 @@
 import SwiftUI
 import WebKit
 
-struct PageCurlKey: Equatable {
+struct PageSnapshotKey: Equatable {
     let url: URL
     let layout: WebViewState
     let textColor: String?
@@ -22,7 +22,7 @@ struct PagePosition: Hashable {
     let page: Int
 }
 
-struct PageCurlContext {
+struct PageTurnContext {
     let viewModel: ReaderViewModel
     let userConfig: UserConfig
     let background: Color
@@ -36,20 +36,21 @@ struct PageCurlContext {
 }
 
 private struct PageSnapshot {
-    let key: PageCurlKey
+    let key: PageSnapshotKey
     let image: UIImage
     let progress: Double
 }
 
-final class PageCurlFaceController: UIViewController {
+final class PageFaceController: UIViewController {
     private(set) var position = PagePosition(spine: 0, page: 0)
     private(set) var overlayState: OverlayState?
-    private var web: UIView?
+    private var webSnapshot: UIView?
     private let host = UIHostingController(rootView: AnyView(EmptyView()))
     
     override func viewDidLoad() {
         super.viewDidLoad()
         view.clipsToBounds = true
+        
         host.safeAreaRegions = []
         host.view.backgroundColor = .clear
         addChild(host)
@@ -57,16 +58,16 @@ final class PageCurlFaceController: UIViewController {
         host.didMove(toParent: self)
     }
     
-    func update(position: PagePosition, overlayState: OverlayState, web: UIView, webFrame: CGRect, size: CGSize, offset: CGFloat, context: PageCurlContext) {
+    func update(position: PagePosition, overlayState: OverlayState, webSnapshot: UIView, webFrame: CGRect, size: CGSize, offset: CGFloat, context: PageTurnContext) {
         self.position = position
         self.overlayState = overlayState
         overrideUserInterfaceStyle = context.colorScheme == .dark ? .dark : .light
         view.backgroundColor = UIColor(context.background)
         
-        self.web?.removeFromSuperview()
-        web.frame = webFrame.offsetBy(dx: -offset, dy: 0)
-        view.insertSubview(web, at: 0)
-        self.web = web
+        self.webSnapshot?.removeFromSuperview()
+        webSnapshot.frame = webFrame.offsetBy(dx: -offset, dy: 0)
+        view.insertSubview(webSnapshot, at: 0)
+        self.webSnapshot = webSnapshot
         
         let rootFrame = context.rootFrame
         host.rootView = AnyView(
@@ -96,6 +97,7 @@ private final class FrameCallback: NSObject {
     init(_ block: @escaping () -> Void) {
         self.block = block
         super.init()
+        
         let link = CADisplayLink(target: self, selector: #selector(fire))
         link.add(to: .main, forMode: .common)
         self.link = link
@@ -104,6 +106,7 @@ private final class FrameCallback: NSObject {
     @objc private func fire() {
         link?.invalidate()
         link = nil
+        
         let block = block
         self.block = nil
         block?()
@@ -121,11 +124,11 @@ final class PageSnapshotter {
     
     private(set) weak var coordinator: ReaderWebView.Coordinator?
     private(set) var spine: Int?
-    private(set) var key: PageCurlKey?
+    private(set) var key: PageSnapshotKey?
     private(set) var cue: String?
     let offsets: [Int]
-    var ready = false
-    var capturing = false
+    var isReady = false
+    var isCapturing = false
     
     init(offsets: [Int]) {
         self.offsets = offsets
@@ -157,12 +160,12 @@ final class PageSnapshotter {
         spine = nil
         key = nil
         cue = nil
-        ready = false
-        capturing = false
+        isReady = false
+        isCapturing = false
         return webView
     }
     
-    func load(spine: Int, key: PageCurlKey, cues: String?) {
+    func load(spine: Int, key: PageSnapshotKey, cues: String?) {
         guard let coordinator,
               let webView = coordinator.webView,
               let appDirectory = try? BookStorage.getAppDirectory() else {
@@ -172,7 +175,7 @@ final class PageSnapshotter {
         self.spine = spine
         self.key = key
         cue = nil
-        ready = false
+        isReady = false
         coordinator.currentURL = key.url
         coordinator.pendingSasayakiCues = cues
         coordinator.pendingHighlights = key.highlights
@@ -189,8 +192,9 @@ final class PageSnapshotter {
             return
         }
         
-        let previous = self.cue
+        let previousCue = self.cue
         self.cue = cue
+        
         let script = """
         const reader = window.hoshiReader;
         const context = reader.getScrollContext();
@@ -207,7 +211,8 @@ final class PageSnapshotter {
         }
         return affected.concat(pages(cue));
         """
-        webView.callAsyncJavaScript(script, arguments: ["previous": previous ?? NSNull(), "cue": cue ?? NSNull()], in: nil, in: .page) { result in
+        
+        webView.callAsyncJavaScript(script, arguments: ["previous": previousCue ?? NSNull(), "cue": cue ?? NSNull()], in: nil, in: .page) { result in
             completion((try? result.get()) as? [Int] ?? [])
         }
     }
@@ -236,11 +241,13 @@ final class PageSnapshotter {
         await frame();
         return window.hoshiReader.calculateProgress();
         """
+        
         webView.callAsyncJavaScript(script, arguments: ["page": page], in: nil, in: .page) { result in
             guard case .success(let value) = result, let progress = value as? Double else {
                 completion(nil, 0)
                 return
             }
+            
             webView.takeSnapshot(with: WKSnapshotConfiguration()) { image, _ in
                 completion(image, progress)
             }
@@ -249,9 +256,9 @@ final class PageSnapshotter {
 }
 
 @MainActor
-final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate, UIGestureRecognizerDelegate {
-    var context: PageCurlContext?
-    private weak var pageViewController: UIPageViewController?
+final class PageTurnController: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate, UIGestureRecognizerDelegate {
+    var context: PageTurnContext?
+    private weak var overlayController: UIViewController?
     private weak var liveCoordinator: ReaderWebView.Coordinator?
     private weak var liveWebView: HoshiWKWebView?
     private let snapshotters = [PageSnapshotter(offsets: [1, 2]), PageSnapshotter(offsets: [-1, 0, -2])]
@@ -260,41 +267,50 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
     private var snapshots: [PagePosition: PageSnapshot] = [:]
     private var lastPages: [Int: Int] = [:]
     private var livePosition: PagePosition?
-    private var sequence: [PageCurlFaceController] = []
-    private var interactive = false
-    private var interactionBegan = false
+    private var curlFaces: [PageFaceController] = []
+    private var isInteracting = false
+    private var hasPanBegun = false
     private var frameRateLink: CADisplayLink?
-    private var turns = 0 {
+    private var runningTurns = 0 {
         didSet {
             frameRateLink?.invalidate()
-            frameRateLink = turns > 0 ? CADisplayLink(target: self, selector: #selector(holdFrameRate)) : nil
+            frameRateLink = runningTurns > 0 ? CADisplayLink(target: self, selector: #selector(holdFrameRate)) : nil
             frameRateLink?.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
             frameRateLink?.add(to: .main, forMode: .common)
         }
     }
     
     var isActive: Bool {
-        pageViewController?.view.isHidden == false
+        overlayController?.view.isHidden == false
     }
     
-    private var turning: Bool {
-        turns > 0
+    private var pageViewController: UIPageViewController? {
+        overlayController as? UIPageViewController
     }
     
-    private var canCurl: Bool {
+    private var cardController: PageCardController? {
+        overlayController as? PageCardController
+    }
+    
+    private var isTurning: Bool {
+        runningTurns > 0
+    }
+    
+    private var canTurn: Bool {
         guard let context, let liveWebView else { return false }
+        
         let viewModel = context.viewModel
         let config = context.userConfig
-        return config.pageCurl && !config.continuousMode && !config.paragraphMode
+        return config.pageTurnAnimation && !config.continuousMode && !config.paragraphMode
             && !viewModel.isLoading && !viewModel.isPaginating && viewModel.activeSheet == nil && viewModel.imageURL == nil
             && !liveWebView.hasSelection
     }
     
-    private var faces: [PageCurlFaceController] {
-        pageViewController?.viewControllers as? [PageCurlFaceController] ?? []
+    private var faces: [PageFaceController] {
+        cardController?.faces ?? pageViewController?.viewControllers as? [PageFaceController] ?? []
     }
     
-    private var face: PageCurlFaceController? {
+    private var face: PageFaceController? {
         faces.first
     }
     
@@ -305,58 +321,88 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
     private var curlLayers: [CALayer] {
         var layers = pageViewController.map { [$0.view.layer] } ?? []
         var curls: [CALayer] = []
+        
         while let layer = layers.popLast() {
             layers += layer.sublayers ?? []
             if layer.filters?.contains(where: { ($0 as? NSObject)?.value(forKey: "name") as? String == "curl" }) == true {
                 curls.append(layer)
             }
         }
+        
         return curls
     }
     
     func attach(pageViewController: UIPageViewController) {
-        self.pageViewController = pageViewController
+        overlayController = pageViewController
         pageViewController.dataSource = self
         pageViewController.delegate = self
-        if let pan {
-            pan.view?.removeGestureRecognizer(pan)
-        }
+        
         for recognizer in pageViewController.gestureRecognizers {
             if let pan = recognizer as? UIPanGestureRecognizer {
-                self.pan = pan
-                panDelegate = pan.delegate
-                pan.delegate = self
-                pan.addTarget(self, action: #selector(panned))
+                setPan(pan, forwardingTo: pan.delegate)
+                pan.addTarget(self, action: #selector(trackCurlPan))
             } else {
                 recognizer.isEnabled = false
             }
         }
         
-        let faces = pageViewController.spineLocation == .mid ? [PageCurlFaceController(), PageCurlFaceController()] : [PageCurlFaceController()]
+        let faces = pageViewController.spineLocation == .mid ? [PageFaceController(), PageFaceController()] : [PageFaceController()]
         pageViewController.setViewControllers(faces, direction: .forward, animated: false)
+        
+        resetPages()
+    }
+    
+    func attach(cardController: PageCardController) {
+        overlayController = cardController
+        
+        cardController.onTurnFinished = { [weak self] previousFace in
+            self?.finishTurn(from: previousFace)
+        }
+        
+        let cardPan = UIPanGestureRecognizer(target: self, action: #selector(dragCard))
+        setPan(cardPan, forwardingTo: nil)
+        resetPages()
+    }
+    
+    private func setPan(_ pan: UIPanGestureRecognizer, forwardingTo delegate: UIGestureRecognizerDelegate?) {
+        if let previousPan = self.pan {
+            previousPan.view?.removeGestureRecognizer(previousPan)
+        }
+        
+        self.pan = pan
+        panDelegate = delegate
+        pan.delegate = self
+    }
+    
+    private func resetPages() {
         livePosition = nil
-        turns = 0
+        runningTurns = 0
         snapshots = [:]
         lastPages = [:]
+        
         liveWebView?.evaluateJavaScript("window.hoshiReader.notifyPageChanged()")
         attachPan()
     }
     
-    func detach(_ pageViewController: UIPageViewController) {
-        guard self.pageViewController === pageViewController else { return }
+    func detach(_ viewController: UIViewController) {
+        guard overlayController === viewController else { return }
+        
         if let pan {
             pan.view?.removeGestureRecognizer(pan)
         }
         pan = nil
+        
         snapshots = [:]
-        sequence = []
-        turns = 0
+        curlFaces = []
+        runningTurns = 0
     }
     
-    func attachLive(_ coordinator: ReaderWebView.Coordinator, webView: HoshiWKWebView) {
+    func attachLiveWebView(_ coordinator: ReaderWebView.Coordinator, webView: HoshiWKWebView) {
         guard liveWebView !== webView else { return }
+        
         liveCoordinator = coordinator
         liveWebView = webView
+        
         livePosition = nil
         snapshots = [:]
         lastPages = [:]
@@ -365,6 +411,7 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
     
     private func attachPan() {
         guard let pan, let liveWebView, pan.view !== liveWebView else { return }
+        
         liveWebView.addGestureRecognizer(pan)
         for recognizer in liveWebView.gestureRecognizers ?? [] where recognizer is UISwipeGestureRecognizer {
             recognizer.require(toFail: pan)
@@ -375,31 +422,33 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
         snapshotters[index].makeWebView(coordinator, size: size)
     }
     
-    func snapshotterTerminated(_ coordinator: ReaderWebView.Coordinator) {
+    func invalidateSnapshotter(_ coordinator: ReaderWebView.Coordinator) {
         snapshotters.first { $0.coordinator === coordinator }?.invalidate()
         requestCaptures()
     }
     
-    func snapshotterReady(_ coordinator: ReaderWebView.Coordinator, lastPage: Int) {
+    func markSnapshotterReady(_ coordinator: ReaderWebView.Coordinator, lastPage: Int) {
         guard let snapshotter = snapshotters.first(where: { $0.coordinator === coordinator }),
               let spine = snapshotter.spine else {
             return
         }
         
-        snapshotter.ready = true
+        snapshotter.isReady = true
         lastPages[spine] = lastPage
         requestCaptures()
     }
     
-    func livePageChanged(_ page: Int) {
+    func updateLivePage(_ page: Int) {
         guard let url = liveCoordinator?.currentURL, let spine = liveCoordinator?.parent.spineURLs.firstIndex(of: url) else { return }
-        livePosition = PagePosition(spine: spine, page: page / (pageViewController?.spineLocation == .mid ? 2 : 1))
+        
+        livePosition = PagePosition(spine: spine, page: page / (faces.count > 1 ? 2 : 1))
         requestCaptures()
     }
     
-    private func key(_ spine: Int) -> PageCurlKey? {
+    private func snapshotKey(for spine: Int) -> PageSnapshotKey? {
         guard let liveCoordinator, let viewModel = context?.viewModel, viewModel.spineURLs.indices.contains(spine) else { return nil }
-        return PageCurlKey(
+        
+        return PageSnapshotKey(
             url: viewModel.spineURLs[spine],
             layout: liveCoordinator.parent.layout,
             textColor: liveCoordinator.parent.textColor,
@@ -408,8 +457,9 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
         )
     }
     
-    private func step(_ position: PagePosition, _ delta: Int) -> PagePosition? {
+    private func shift(_ position: PagePosition, by delta: Int) -> PagePosition? {
         guard let viewModel = context?.viewModel else { return nil }
+        
         var spine = position.spine
         var page = position.page + delta
         
@@ -427,32 +477,35 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
     }
     
     private func snapshot(_ position: PagePosition) -> PageSnapshot? {
-        snapshots[position].flatMap { $0.key == key(position.spine) ? $0 : nil }
+        snapshots[position].flatMap { $0.key == snapshotKey(for: position.spine) ? $0 : nil }
     }
     
     func requestCaptures() {
-        guard !interactive, let viewModel = context?.viewModel, let center = displayedPosition else { return }
-        let cue = viewModel.sasayakiPlayer.currentCue?.id
-        let nearby = Set((-2...2).compactMap { step(center, $0) })
-        snapshots = snapshots.filter { nearby.contains($0.key) && $0.value.key == key($0.key.spine) }
+        guard !isInteracting, let viewModel = context?.viewModel, let center = displayedPosition else { return }
         
-        for snapshotter in snapshotters where !snapshotter.capturing && snapshotter.coordinator != nil {
-            let wanted = snapshotter.offsets.compactMap { step(center, $0) }.filter { snapshots[$0] == nil }
-            let before = viewModel.spine(before: center.spine)
-            let previous = snapshotter.offsets.contains(-1) && center.page < 2 && before >= 0 && lastPages[before] == nil ? before : nil
-            guard let spine = wanted.first?.spine ?? previous ?? snapshotter.spine, let key = key(spine) else { continue }
+        let cue = viewModel.sasayakiPlayer.currentCue?.id
+        let nearby = Set((-2...2).compactMap { shift(center, by: $0) })
+        snapshots = snapshots.filter { nearby.contains($0.key) && $0.value.key == snapshotKey(for: $0.key.spine) }
+        
+        for snapshotter in snapshotters where !snapshotter.isCapturing && snapshotter.coordinator != nil {
+            let missing = snapshotter.offsets.compactMap { shift(center, by: $0) }.filter { snapshots[$0] == nil }
+            let spineBefore = viewModel.spine(before: center.spine)
+            let previousSpine = snapshotter.offsets.contains(-1) && center.page < 2 && spineBefore >= 0 && lastPages[spineBefore] == nil ? spineBefore : nil
+            guard let spine = missing.first?.spine ?? previousSpine ?? snapshotter.spine, let key = snapshotKey(for: spine) else { continue }
             
             if snapshotter.key != key {
                 snapshotter.load(spine: spine, key: key, cues: viewModel.spineCues(spine))
                 continue
             }
-            guard snapshotter.ready, let lastPage = lastPages[spine] else { continue }
+            
+            guard snapshotter.isReady, let lastPage = lastPages[spine] else { continue }
             
             if snapshotter.cue != cue {
-                snapshotter.capturing = true
+                snapshotter.isCapturing = true
                 snapshotter.highlight(cue) { [weak self, weak coordinator = snapshotter.coordinator] pages in
                     guard let self, coordinator === snapshotter.coordinator else { return }
-                    snapshotter.capturing = false
+                    
+                    snapshotter.isCapturing = false
                     for page in pages {
                         self.snapshots[PagePosition(spine: spine, page: page)] = nil
                     }
@@ -460,12 +513,14 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
                 }
                 continue
             }
-            guard let position = wanted.first(where: { $0.spine == spine && $0.page <= lastPage }) else { continue }
             
-            snapshotter.capturing = true
+            guard let position = missing.first(where: { $0.spine == spine && $0.page <= lastPage }) else { continue }
+            
+            snapshotter.isCapturing = true
             snapshotter.capture(page: position.page) { [weak self, weak coordinator = snapshotter.coordinator] image, progress in
                 guard let self, coordinator === snapshotter.coordinator else { return }
-                snapshotter.capturing = false
+                
+                snapshotter.isCapturing = false
                 if image == nil {
                     snapshotter.invalidate()
                 } else if let image, snapshotter.key == key, snapshotter.cue == self.context?.viewModel.sasayakiPlayer.currentCue?.id {
@@ -478,50 +533,52 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
     
     func allowsInstantTurn(forward: Bool) -> Bool {
         guard !isActive else { return false }
-        guard canCurl, let position = livePosition, let target = step(position, forward ? 1 : -1) else { return true }
-        return snapshot(target) == nil && !snapshotters.contains { $0.spine == target.spine && $0.ready && $0.key == key(target.spine) }
+        guard canTurn, let position = livePosition, let target = shift(position, by: forward ? 1 : -1) else { return true }
+        
+        return snapshot(target) == nil && !snapshotters.contains { $0.spine == target.spine && $0.isReady && $0.key == snapshotKey(for: target.spine) }
     }
     
     func cover(forward: Bool) {
         guard !isActive,
-              let pageViewController,
+              let overlayController,
               let position = livePosition,
-              let target = step(position, forward ? 1 : -1),
+              let target = shift(position, by: forward ? 1 : -1),
               let snapshot = snapshot(target) else {
             return
         }
         
         fill(faces, at: target, with: snapshot)
-        pageViewController.view.alpha = 1
-        pageViewController.view.isHidden = false
+        overlayController.view.alpha = 1
+        overlayController.view.isHidden = false
         catchUp()
     }
     
-    private func prepare(forward: Bool) -> Bool {
-        guard canCurl,
+    private func prepareTurn(forward: Bool) -> Bool {
+        guard canTurn,
               let context,
               let liveWebView,
-              let pageViewController,
+              let overlayController,
               let face,
               let position = displayedPosition,
-              let target = step(position, forward ? 1 : -1),
+              let target = shift(position, by: forward ? 1 : -1),
               snapshot(target) != nil else {
             return false
         }
         
         let viewModel = context.viewModel
         let webFrame = liveWebView.convert(liveWebView.bounds, to: nil)
-        let size = pageViewController.view.bounds.size
+        let size = overlayController.view.bounds.size
         if !isActive || livePosition == face.position && viewModel.overlayState == face.overlayState {
-            let focused = viewModel.focusMode
+            let wasFocused = viewModel.focusMode
             context.enterFocusMode()
+            
             for (index, face) in faces.enumerated() {
-                let clean = viewModel.popups.isEmpty ? nil : snapshot(position).map { UIImageView(image: $0.image) }
-                guard let web = clean ?? liveWebView.snapshotView(afterScreenUpdates: !focused) else { return false }
+                let cleanSnapshot = viewModel.popups.isEmpty ? nil : snapshot(position).map { UIImageView(image: $0.image) }
+                guard let webSnapshot = cleanSnapshot ?? liveWebView.snapshotView(afterScreenUpdates: !wasFocused) else { return false }
                 face.update(
                     position: position,
                     overlayState: viewModel.overlayState,
-                    web: web,
+                    webSnapshot: webSnapshot,
                     webFrame: webFrame,
                     size: size,
                     offset: CGFloat(index) * size.width / 2,
@@ -530,39 +587,47 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
             }
         }
         
-        let back = neighborFaces(at: step(position, -1))
-        let next = neighborFaces(at: step(position, 1))
-        sequence = context.userConfig.verticalWriting ? next + faces + back : back + faces + next
+        if let cardController {
+            cardController.startTurn(to: neighborFaces(at: target), forward: forward, isDark: context.colorScheme == .dark)
+            runningTurns += 1
+        } else {
+            let back = neighborFaces(at: shift(position, by: -1))
+            let next = neighborFaces(at: shift(position, by: 1))
+            curlFaces = context.userConfig.verticalWriting ? next + faces + back : back + faces + next
+        }
         dismissPopups()
         
-        pageViewController.view.layer.removeAllAnimations()
+        overlayController.view.layer.removeAllAnimations()
         if curlLayers.isEmpty {
-            pageViewController.view.layer.speed = 1
-            pageViewController.view.layer.timeOffset = 0
-            pageViewController.view.layer.beginTime = 0
+            overlayController.view.layer.speed = 1
+            overlayController.view.layer.timeOffset = 0
+            overlayController.view.layer.beginTime = 0
         } else {
-            setSpeed(1)
+            setCurlSpeed(1)
         }
-        pageViewController.view.alpha = 1
-        pageViewController.view.isHidden = false
+        overlayController.view.alpha = 1
+        overlayController.view.isHidden = false
         return true
     }
     
     private func dismissPopups() {
         guard let viewModel = context?.viewModel, viewModel.popups.contains(where: \.showPopup) else { return }
+        
         viewModel.clearSelection()
         viewModel.closePopups()
     }
     
-    private func fill(_ faces: [PageCurlFaceController], at position: PagePosition, with snapshot: PageSnapshot) {
-        guard let context, let liveWebView, let size = pageViewController?.view.bounds.size else { return }
+    private func fill(_ faces: [PageFaceController], at position: PagePosition, with snapshot: PageSnapshot) {
+        guard let context, let liveWebView, let size = overlayController?.view.bounds.size else { return }
+        
         let overlayState = context.viewModel.overlayState(progress: snapshot.progress, spinePage: position.page * faces.count, spine: position.spine)
         let webFrame = liveWebView.convert(liveWebView.bounds, to: nil)
+        
         for (index, face) in faces.enumerated() {
             face.update(
                 position: position,
                 overlayState: overlayState,
-                web: UIImageView(image: snapshot.image),
+                webSnapshot: UIImageView(image: snapshot.image),
                 webFrame: webFrame,
                 size: size,
                 offset: CGFloat(index) * size.width / 2,
@@ -571,15 +636,16 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
         }
     }
     
-    private func neighborFaces(at position: PagePosition?) -> [PageCurlFaceController] {
+    private func neighborFaces(at position: PagePosition?) -> [PageFaceController] {
         guard let position, let snapshot = snapshot(position) else { return [] }
-        let neighbors = faces.map { _ in PageCurlFaceController() }
+        
+        let neighbors = faces.map { _ in PageFaceController() }
         fill(neighbors, at: position, with: snapshot)
         return neighbors
     }
     
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard !interactive,
+        guard !isInteracting,
               let pan = gestureRecognizer as? UIPanGestureRecognizer,
               let liveWebView,
               let context else {
@@ -587,14 +653,19 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
         }
         
         let translation = pan.translation(in: liveWebView)
-        guard abs(translation.x) * 2 >= abs(translation.y),
-              prepare(forward: context.userConfig.verticalWriting ? translation.x > 0 : translation.x < 0) else {
+        guard abs(translation.x) * 2 >= abs(translation.y) else { return false }
+        
+        cardController?.finishTurnNow()
+        guard prepareTurn(forward: context.userConfig.verticalWriting ? translation.x > 0 : translation.x < 0) else {
             return false
         }
         
-        interactive = true
-        interactionBegan = false
-        watch(pan)
+        isInteracting = true
+        hasPanBegun = false
+        
+        if cardController == nil {
+            watchPan(pan)
+        }
         return true
     }
     
@@ -610,44 +681,61 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
         panDelegate?.responds(to: aSelector) == true ? panDelegate : nil
     }
     
-    private func watch(_ pan: UIPanGestureRecognizer, frames: Int = 0) {
+    private func watchPan(_ pan: UIPanGestureRecognizer, frames: Int = 0) {
         _ = FrameCallback { [weak self, weak pan] in
-            guard let self, let pan, self.interactive else { return }
+            guard let self, let pan, self.isInteracting else { return }
+            
             switch pan.state {
             case .began, .changed:
-                guard !self.interactionBegan else { return }
+                guard !self.hasPanBegun else { return }
                 guard frames >= 2 else {
-                    self.watch(pan, frames: frames + 1)
+                    self.watchPan(pan, frames: frames + 1)
                     return
                 }
                 pan.isEnabled = false
                 pan.isEnabled = true
-                if self.interactive {
+                if self.isInteracting {
                     self.endInteraction()
                 }
             case .possible where pan.numberOfTouches > 0:
-                self.watch(pan)
+                self.watchPan(pan)
             default:
                 self.endInteraction()
             }
         }
     }
     
-    @objc private func panned(_ pan: UIPanGestureRecognizer) {
+    @objc private func trackCurlPan(_ pan: UIPanGestureRecognizer) {
         if pan.state == .began {
-            interactionBegan = true
+            hasPanBegun = true
         }
-        guard pan.state != .began, pan.state != .changed, interactive else { return }
+        
+        guard pan.state != .began, pan.state != .changed, isInteracting else { return }
         endInteraction()
     }
     
+    @objc private func dragCard(_ pan: UIPanGestureRecognizer) {
+        guard isInteracting, let cardController else { return }
+        
+        switch pan.state {
+        case .began, .changed:
+            cardController.drag(by: pan.translation(in: pan.view).x)
+        default:
+            isInteracting = false
+            cardController.release(velocity: pan.velocity(in: pan.view).x, isCancelled: pan.state != .ended)
+            requestCaptures()
+        }
+    }
+    
     private func endInteraction() {
-        interactive = false
-        if turning {
-            accelerate(to: 0.2)
+        isInteracting = false
+        
+        if isTurning {
+            speedUpCurl(toFinishIn: 0.2)
         } else {
             catchUp()
         }
+        
         requestCaptures()
     }
     
@@ -660,47 +748,57 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
     }
     
     private func neighbor(of viewController: UIViewController, offset: Int) -> UIViewController? {
-        guard let index = sequence.firstIndex(where: { $0 === viewController }),
-              sequence.indices.contains(index + offset) else {
+        guard let index = curlFaces.firstIndex(where: { $0 === viewController }),
+              curlFaces.indices.contains(index + offset) else {
             return nil
         }
-        return sequence[index + offset]
+        return curlFaces[index + offset]
     }
     
     func pageViewController(_ pageViewController: UIPageViewController, willTransitionTo pendingViewControllers: [UIViewController]) {
-        turns += 1
+        runningTurns += 1
         tintCurl()
     }
     
     func pageViewController(_ pageViewController: UIPageViewController, didFinishAnimating finished: Bool, previousViewControllers: [UIViewController], transitionCompleted completed: Bool) {
-        turns -= 1
-        if completed, let old = previousViewControllers.first as? PageCurlFaceController, let face, face !== old {
-            let forward = (face.position.spine, face.position.page) > (old.position.spine, old.position.page)
+        finishTurn(from: completed ? previousViewControllers.first as? PageFaceController : nil)
+    }
+    
+    private func finishTurn(from previousFace: PageFaceController?) {
+        runningTurns -= 1
+        
+        if let previousFace, let face, face !== previousFace {
+            let forward = (face.position.spine, face.position.page) > (previousFace.position.spine, previousFace.position.page)
             liveCoordinator?.navigate(forward ? .forward : .backward) { [weak self] in
                 self?.catchUp()
             }
         } else {
             catchUp()
         }
+        
         requestCaptures()
     }
     
-    private func accelerate(to seconds: Double) {
-        guard turning else { return }
+    private func speedUpCurl(toFinishIn seconds: Double) {
+        guard isTurning else { return }
+        
         let durations = curlLayers.flatMap { layer in
             (layer.animationKeys() ?? []).compactMap { layer.animation(forKey: $0)?.duration }
         }
+        
         guard let duration = durations.max() else {
             _ = FrameCallback { [weak self] in
-                self?.accelerate(to: seconds)
+                self?.speedUpCurl(toFinishIn: seconds)
             }
             return
         }
-        setSpeed(Float(duration / seconds))
+        
+        setCurlSpeed(Float(duration / seconds))
     }
     
-    private func setSpeed(_ speed: Float) {
+    private func setCurlSpeed(_ speed: Float) {
         guard let layer = pageViewController?.view.layer else { return }
+        
         let now = CACurrentMediaTime()
         layer.timeOffset = layer.convertTime(now, from: nil)
         layer.beginTime = layer.superlayer?.convertTime(now, from: nil) ?? now
@@ -710,7 +808,8 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
     @objc private func holdFrameRate() {}
     
     private func tintCurl() {
-        guard let context, turning else { return }
+        guard let context, isTurning else { return }
+        
         let traits = UITraitCollection(userInterfaceStyle: context.colorScheme == .dark ? .dark : .light)
         var red: CGFloat = 0
         var green: CGFloat = 0
@@ -738,65 +837,305 @@ final class PageCurlController: NSObject, UIPageViewControllerDataSource, UIPage
         }
     }
     
-    private func catchUp(since start: CFTimeInterval = CACurrentMediaTime(), matched: Int = 0) {
+    private func catchUp(since start: CFTimeInterval = CACurrentMediaTime(), matchCount: Int = 0) {
         _ = FrameCallback { [weak self] in
             guard let self,
-                  !self.interactive,
-                  !self.turning,
+                  !self.isInteracting,
+                  !self.isTurning,
                   self.isActive,
                   let face = self.face,
                   let viewModel = self.context?.viewModel else {
                 return
             }
             
-            let caughtUp = self.livePosition == face.position && viewModel.overlayState == face.overlayState && !viewModel.isLoading
-            if caughtUp && matched >= 1 || CACurrentMediaTime() - start >= 1 && !viewModel.isLoading {
+            let isCaughtUp = self.livePosition == face.position && viewModel.overlayState == face.overlayState && !viewModel.isLoading
+            if isCaughtUp && matchCount >= 1 || CACurrentMediaTime() - start >= 1 && !viewModel.isLoading {
                 self.hide()
             } else {
-                self.catchUp(since: start, matched: caughtUp ? matched + 1 : 0)
+                self.catchUp(since: start, matchCount: isCaughtUp ? matchCount + 1 : 0)
             }
         }
     }
     
     private func hide() {
-        guard let view = pageViewController?.view else { return }
+        guard let view = overlayController?.view else { return }
+        
         UIView.animate(withDuration: 0.1 * Double(view.layer.speed), delay: 0, options: .allowUserInteraction) {
             view.alpha = 0
         } completion: { [weak self] _ in
-            guard let self, !self.interactive, !self.turning else { return }
+            guard let self, !self.isInteracting, !self.isTurning else { return }
             view.isHidden = true
             view.alpha = 1
         }
     }
 }
 
-struct PageCurlOverlay: UIViewControllerRepresentable {
-    let controller: PageCurlController
-    let curlContext: PageCurlContext
+private final class PageCard: UIView {
+    let content = UIView()
+    let overlay = UIView()
+    let outline = UIView()
     
-    func makeCoordinator() -> PageCurlController {
+    init() {
+        super.init(frame: .zero)
+        
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOffset = .zero
+        layer.shadowRadius = 12
+        
+        content.clipsToBounds = true
+        content.layer.cornerCurve = .continuous
+        overlay.alpha = 0
+        
+        outline.layer.borderColor = UIColor(white: 1, alpha: 0.15).cgColor
+        outline.layer.borderWidth = 1
+        outline.layer.cornerCurve = .continuous
+        outline.alpha = 0
+        
+        addSubview(content)
+        content.addSubview(overlay)
+        content.addSubview(outline)
+    }
+    
+    required init?(coder: NSCoder) { fatalError() }
+    
+    func layOut(in rect: CGRect, cornerRadius: CGFloat) {
+        bounds = rect
+        center = CGPoint(x: rect.midX, y: rect.midY)
+        
+        content.frame = rect
+        content.layer.cornerRadius = cornerRadius
+        overlay.frame = rect
+        
+        outline.frame = rect
+        outline.layer.cornerRadius = cornerRadius
+        
+        layer.shadowPath = UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius).cgPath
+    }
+    
+    func update(translation: CGFloat, overlayAlpha: CGFloat, outlineAlpha: CGFloat) {
+        transform = CGAffineTransform(translationX: translation, y: 0)
+        overlay.alpha = overlayAlpha
+        outline.alpha = outlineAlpha
+    }
+}
+
+final class PageCardController: UIViewController {
+    var onTurnFinished: ((PageFaceController?) -> Void)?
+    private(set) var faces: [PageFaceController]
+    private var targetFaces: [PageFaceController] = []
+    private var currentCard = PageCard()
+    private var targetCard = PageCard()
+    private let exitDirection: CGFloat
+    private var isForward = true
+    private var isDark = false
+    private var offset: CGFloat = 0
+    private var animator: UIViewPropertyAnimator?
+    private let flickSpeed: CGFloat = 400
+    private let minimumProgress: CGFloat = 1 / 3
+    private let bottomShift: CGFloat = 0.2
+    
+    private var topCard: PageCard {
+        isForward ? currentCard : targetCard
+    }
+    
+    private var bottomCard: PageCard {
+        isForward ? targetCard : currentCard
+    }
+    
+    init(isSpread: Bool, verticalWriting: Bool) {
+        faces = isSpread ? [PageFaceController(), PageFaceController()] : [PageFaceController()]
+        exitDirection = verticalWriting ? 1 : -1
+        super.init(nibName: nil, bundle: nil)
+    }
+    
+    required init?(coder: NSCoder) { fatalError() }
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        if #available(iOS 26.0, *) {
+            view.cornerConfiguration = .corners(radius: .containerConcentric())
+        }
+        
+        view.addSubview(targetCard)
+        view.addSubview(currentCard)
+        add(faces, to: currentCard)
+    }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        
+        var cornerRadius: CGFloat = 0
+        if #available(iOS 26.0, *) {
+            cornerRadius = view.effectiveRadius(corner: .allCorners)
+        }
+        
+        currentCard.layOut(in: view.bounds, cornerRadius: cornerRadius)
+        targetCard.layOut(in: view.bounds, cornerRadius: cornerRadius)
+        
+        layOut(faces)
+        layOut(targetFaces)
+    }
+    
+    func startTurn(to targetFaces: [PageFaceController], forward: Bool, isDark: Bool) {
+        self.targetFaces = targetFaces
+        isForward = forward
+        self.isDark = isDark
+        
+        add(targetFaces, to: targetCard)
+        if forward {
+            view.sendSubviewToBack(targetCard)
+        } else {
+            view.bringSubviewToFront(targetCard)
+        }
+        
+        topCard.layer.shadowOpacity = isDark ? 0.6 : 0.3
+        bottomCard.layer.shadowOpacity = 0
+        topCard.overlay.backgroundColor = .white
+        bottomCard.overlay.backgroundColor = isDark && !forward ? .white : .black
+        
+        offset = forward ? 0 : 1
+        updateCards()
+    }
+    
+    func drag(by translation: CGFloat) {
+        let start: CGFloat = isForward ? 0 : 1
+        offset = min(max(start + translation * exitDirection / view.bounds.width, 0), 1)
+        updateCards()
+    }
+    
+    func release(velocity: CGFloat, isCancelled: Bool) {
+        let speed = velocity * exitDirection * (isForward ? 1 : -1)
+        let progress = isForward ? offset : 1 - offset
+        let completes = !isCancelled && (speed > flickSpeed || speed > -flickSpeed && progress > minimumProgress)
+        let target: CGFloat = completes == isForward ? 1 : 0
+        
+        let distance = target - offset
+        let widthsPerSecond = velocity * exitDirection / view.bounds.width
+        let initialVelocity = distance == 0 ? 0 : min(widthsPerSecond / distance, 25)
+        let timing = UISpringTimingParameters(duration: 0.5, bounce: -0.25, initialVelocity: CGVector(dx: initialVelocity, dy: 0))
+        let animator = UIViewPropertyAnimator(duration: 0, timingParameters: timing)
+        
+        animator.addAnimations {
+            self.offset = target
+            self.updateCards()
+        }
+        animator.addCompletion { [weak self] _ in
+            self?.finishTurn(completed: completes)
+        }
+        
+        animator.startAnimation()
+        self.animator = animator
+    }
+    
+    func finishTurnNow() {
+        animator?.stopAnimation(false)
+        animator?.finishAnimation(at: .end)
+    }
+    
+    private func finishTurn(completed: Bool) {
+        animator = nil
+        let previousFace = completed ? faces.first : nil
+        
+        if completed {
+            remove(faces)
+            faces = targetFaces
+            swap(&currentCard, &targetCard)
+        } else {
+            remove(targetFaces)
+        }
+        
+        targetFaces = []
+        currentCard.update(translation: 0, overlayAlpha: 0, outlineAlpha: 0)
+        targetCard.update(translation: 0, overlayAlpha: 0, outlineAlpha: 0)
+        targetCard.layer.shadowOpacity = 0
+        
+        onTurnFinished?(previousFace)
+    }
+    
+    private func updateCards() {
+        let width = view.bounds.width
+        let progress = isForward ? offset : 1 - offset
+        let outlineAlpha = isDark ? min(1, offset * 10, (1 - offset) * 10) : 0
+        let lightenAlpha = isDark ? 0.12 * progress : 0
+        let dimAlpha = 0.2 * (1 - offset)
+        
+        topCard.update(
+            translation: exitDirection * width * offset,
+            overlayAlpha: isForward ? lightenAlpha : 0,
+            outlineAlpha: outlineAlpha
+        )
+        
+        bottomCard.update(
+            translation: -exitDirection * bottomShift * width * (1 - offset),
+            overlayAlpha: isDark && !isForward ? lightenAlpha : dimAlpha,
+            outlineAlpha: 0
+        )
+    }
+    
+    private func add(_ faces: [PageFaceController], to card: PageCard) {
+        for face in faces {
+            addChild(face)
+            card.content.insertSubview(face.view, belowSubview: card.overlay)
+            face.didMove(toParent: self)
+        }
+        
+        layOut(faces)
+    }
+    
+    private func remove(_ faces: [PageFaceController]) {
+        for face in faces {
+            face.willMove(toParent: nil)
+            face.view.removeFromSuperview()
+            face.removeFromParent()
+        }
+    }
+    
+    private func layOut(_ faces: [PageFaceController]) {
+        let faceWidth = view.bounds.width / CGFloat(faces.count)
+        
+        for (index, face) in faces.enumerated() {
+            face.view.frame = CGRect(x: CGFloat(index) * faceWidth, y: 0, width: faceWidth, height: view.bounds.height)
+        }
+    }
+}
+
+struct PageTurnOverlay: UIViewControllerRepresentable {
+    let controller: PageTurnController
+    let turnContext: PageTurnContext
+    
+    func makeCoordinator() -> PageTurnController {
         controller
     }
     
-    func makeUIViewController(context: Context) -> UIPageViewController {
-        let spineLocation: UIPageViewController.SpineLocation = curlContext.viewModel.foldWidth > 0 ? .mid : curlContext.userConfig.verticalWriting ? .max : .min
+    func makeUIViewController(context: Context) -> UIViewController {
+        if turnContext.userConfig.pageTurnStyle == .card {
+            let cardController = PageCardController(isSpread: turnContext.viewModel.foldWidth > 0, verticalWriting: turnContext.userConfig.verticalWriting)
+            cardController.view.isHidden = true
+            controller.attach(cardController: cardController)
+            return cardController
+        }
+        
+        let spineLocation: UIPageViewController.SpineLocation = turnContext.viewModel.foldWidth > 0 ? .mid : turnContext.userConfig.verticalWriting ? .max : .min
         let pageViewController = UIPageViewController(
             transitionStyle: .pageCurl,
             navigationOrientation: .horizontal,
             options: [.spineLocation: spineLocation.rawValue]
         )
+        
         pageViewController.isDoubleSided = spineLocation == .mid
         pageViewController.view.backgroundColor = .clear
         pageViewController.view.isHidden = true
+        
         controller.attach(pageViewController: pageViewController)
         return pageViewController
     }
     
-    func updateUIViewController(_ pageViewController: UIPageViewController, context: Context) {
-        controller.context = curlContext
+    func updateUIViewController(_ viewController: UIViewController, context: Context) {
+        controller.context = turnContext
     }
     
-    static func dismantleUIViewController(_ pageViewController: UIPageViewController, coordinator: PageCurlController) {
-        coordinator.detach(pageViewController)
+    static func dismantleUIViewController(_ viewController: UIViewController, coordinator: PageTurnController) {
+        coordinator.detach(viewController)
     }
 }

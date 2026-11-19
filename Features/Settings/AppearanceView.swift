@@ -164,8 +164,15 @@ struct AppearanceView: View {
                             Toggle("Two-Page Spread", isOn: $userConfig.readerSpread)
                         }
                         
-                        Toggle("Page Turn Animation", isOn: $userConfig.pageCurl)
+                        Toggle("Page Turn Animation", isOn: $userConfig.pageTurnAnimation)
                             .disabled(userConfig.paragraphMode)
+                        
+                        if userConfig.pageTurnAnimation && !userConfig.paragraphMode {
+                            Picker("Style", selection: $userConfig.pageTurnStyle) {
+                                Text("Curl").tag(PageTurnStyle.curl)
+                                Text("Card").tag(PageTurnStyle.card)
+                            }
+                        }
                         
                         NavigationLink {
                             List {
