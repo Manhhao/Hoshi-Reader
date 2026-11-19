@@ -523,7 +523,10 @@ struct PopupWebView: UIViewRepresentable {
         }
         
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            (webView as! PopupWKWebView).isLoaded = false
+            let webView = webView as! PopupWKWebView
+            webView.isLoaded = false
+            removeButtons()
+            webView.loadHTMLString(webView.html, baseURL: Bundle.main.resourceURL)
         }
         
         func show(in webView: WKWebView) {
