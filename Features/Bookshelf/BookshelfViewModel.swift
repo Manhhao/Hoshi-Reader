@@ -653,7 +653,7 @@ class BookshelfViewModel {
         
         let archivedCover = root.appendingPathComponent(FileNames.archivedCover)
         var coverChanged = false
-        if let cover = metadata.coverURL, BookStorage.writeThumbnail(from: cover, to: archivedCover, maxPixelSize: 720) {
+        if let cover = metadata.coverURL, cover != archivedCover, BookStorage.writeThumbnail(from: cover, to: archivedCover, maxPixelSize: 720) {
             try? BookStorage.delete(at: cover)
             metadata.cover = "Books/\(book.folder)/\(FileNames.archivedCover)"
             coverChanged = true
@@ -665,6 +665,9 @@ class BookshelfViewModel {
     }
     
     func canMarkUnread(book: BookMetadata) -> Bool {
+        if isEPUBRemoved(book) {
+            return false
+        }
         if book.isCompleted {
             return true
         }
