@@ -879,6 +879,9 @@
     "Card" : {
 
     },
+    "Center Text" : {
+
+    },
     "Chapter Swipe Distance" : {
       "comment" : "Context: Settings > Appearance. Surrounding UI is a grouped form for reader theme, text, layout, display, and popup controls.",
       "localizations" : {

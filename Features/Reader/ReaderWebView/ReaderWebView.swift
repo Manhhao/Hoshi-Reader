@@ -607,6 +607,7 @@ struct ReaderWebView: UIViewRepresentable {
                     margin-block-start: 0 !important;
                     break-before: column !important;
                     -webkit-column-break-before: always !important;
+                    \(parent.userConfig.centerText ? "inline-size: fit-content !important; margin-inline: auto !important;" : "")
                 }
                 p.hoshi-sentence {
                     text-indent: 0 !important;

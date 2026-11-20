@@ -197,6 +197,8 @@ struct AppearanceView: View {
                                             Toggle("Split up Dialogue", isOn: $userConfig.splitDialogue)
                                         }
                                         
+                                        Toggle("Center Text", isOn: $userConfig.centerText)
+                                        
                                         Toggle("Animation", isOn: $userConfig.textAnimation)
                                         
                                         if userConfig.textAnimation {

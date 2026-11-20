@@ -314,6 +314,10 @@ class UserConfig {
         didSet { UserDefaults.standard.set(splitDialogue, forKey: "splitDialogue") }
     }
     
+    var centerText: Bool {
+        didSet { UserDefaults.standard.set(centerText, forKey: "centerText") }
+    }
+    
     var textAnimation: Bool {
         didSet { UserDefaults.standard.set(textAnimation, forKey: "textAnimation") }
     }
@@ -666,6 +670,7 @@ class UserConfig {
         self.paragraphMode = defaults.object(forKey: "paragraphMode") as? Bool ?? false
         self.maxSentencesPerPage = defaults.object(forKey: "maxSentencesPerPage") as? Int ?? 0
         self.splitDialogue = defaults.object(forKey: "splitDialogue") as? Bool ?? false
+        self.centerText = defaults.object(forKey: "centerText") as? Bool ?? false
         self.textAnimation = defaults.object(forKey: "textAnimation") as? Bool ?? false
         self.textSpeed = defaults.object(forKey: "textSpeed") as? Int ?? 35
         self.chapterSwipeDistance = defaults.object(forKey: "chapterSwipeDistance") as? Int ?? 20

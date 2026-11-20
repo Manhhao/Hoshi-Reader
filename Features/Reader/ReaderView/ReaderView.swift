@@ -14,6 +14,7 @@ struct WebViewState: Hashable, Codable {
     var paragraphMode: Bool
     var maxSentencesPerPage: Int
     var splitDialogue: Bool
+    var centerText: Bool
     var fontSize: Int
     var selectedFont: String
     var furiganaMode: FuriganaMode
@@ -429,6 +430,7 @@ struct ReaderView: View {
                             paragraphMode: userConfig.paragraphMode,
                             maxSentencesPerPage: userConfig.maxSentencesPerPage,
                             splitDialogue: userConfig.splitDialogue,
+                            centerText: userConfig.centerText,
                             fontSize: userConfig.fontSize,
                             selectedFont: userConfig.selectedFont,
                             furiganaMode: userConfig.furiganaMode,
@@ -453,6 +455,7 @@ struct ReaderView: View {
                             paragraphMode: userConfig.paragraphMode,
                             maxSentencesPerPage: userConfig.maxSentencesPerPage,
                             splitDialogue: userConfig.splitDialogue,
+                            centerText: userConfig.centerText,
                             fontSize: userConfig.fontSize,
                             selectedFont: userConfig.selectedFont,
                             furiganaMode: userConfig.furiganaMode,
