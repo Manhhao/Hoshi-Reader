@@ -112,7 +112,8 @@ nonisolated struct SasayakiAligner {
         var anchors = [Anchor(speech: 0, book: 0)]
         if let chapter = chapters.first(where: { $0.length >= probeLength }) {
             let probe = Array(book[chapter.start..<(chapter.start + probeLength)])
-            if let found = SasayakiSource.findText(
+            if SasayakiSource.findText(source: book, text: probe, start: chapter.start + 1, end: book.count) == nil,
+               let found = SasayakiSource.findText(
                 source: speech.characters,
                 text: probe,
                 start: 0,
