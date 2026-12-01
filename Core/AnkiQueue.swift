@@ -28,7 +28,6 @@ final class AnkiQueue {
         }
     }
 
-    // returns the number of notes that reached Anki
     public func flush(send: ([String: Any]) async throws -> Void) async -> Int {
         guard !isFlushing, !items.isEmpty else { return 0 }
         isFlushing =  true
@@ -37,8 +36,6 @@ final class AnkiQueue {
         var sent = 0
         var i = 0
         while i < items.count {
-            // notes that keep failing stay queued with their error so nothing is lost,
-            // they can be removed from the queue list in the AnkiConnect settings
             guard let action = (try? JSONSerialization.jsonObject(with: items[i].actions)) as? [String: Any] else {
                 print("Data wasn't a valid JSON object or wasn't typed [String: Any]")
                 remove(id: items[i].id)
@@ -67,7 +64,6 @@ final class AnkiQueue {
         items.contains { $0.word == word }
     }
 
-    // removes a note from outside a flush, e.g. from the settings list
     public func delete(id: UUID) {
         guard !isFlushing else { return }
         remove(id: id)
@@ -80,7 +76,6 @@ final class AnkiQueue {
         }
     }
 
-    // load all the notes from BookStorage
     private func load() {
         guard let file =  try? BookStorage.getAppDirectory().appending(path: AnkiQueue.queuedWords)  else { return }
 
@@ -88,7 +83,7 @@ final class AnkiQueue {
         if let notes = notes {
             items.append(contentsOf: notes)
         } else {
-            print("[ANKI_QUEUE] File is empty/courrupt") // TODO: replace with better error handling
+            print("[ANKI_QUEUE] File is empty/courrupt")
         }
     }
 

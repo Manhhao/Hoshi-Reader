@@ -136,7 +136,6 @@ struct AnkiConnectView: View {
         }
         .navigationTitle(String(localized: "AnkiConnect", table: "Dictionaries"))
         .task {
-            // refresh reachability so the queue controls reflect the current state
             if ankiManager.useAnkiConnect {
                 await ankiManager.pingAnkiConnect()
             }

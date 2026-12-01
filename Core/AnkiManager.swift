@@ -119,7 +119,6 @@ class AnkiManager {
             save()
             let sent = await AnkiQueue.shared.flush { actions in
                 var params = actions
-                // AnkiConnect checks the api key on every action inside multi, not just the outer request
                 if let apiKey = ankiConnectConfig?.apiKey, !apiKey.isEmpty,
                    var innerActions = actions["actions"] as? [[String: Any]] {
                     for index in innerActions.indices {
@@ -130,13 +129,11 @@ class AnkiManager {
                 guard let res = try await ankiConnectRequest(action: "multi" , params: params) as? [[String: Any]] else { return }
                 for r in res {
                     if let msg = r["error"] as? String {
-                        // we only care about errors that *aren't* duplicates
                         if !msg.contains("duplicate") { throw AnkiConnectError.ankiconnectError(msg)}
                     }
                 }
             }
             if sent > 0 {
-                // refresh open popups so queued icons turn into added icons
                 NotificationCenter.default.post(name: Self.wordAddedNotification, object: nil)
                 if ankiConnectConfig?.forceSync == true {
                     await syncAnkiConnect()
@@ -287,8 +284,6 @@ class AnkiManager {
             singleGlossaries = [:]
         }
         
-        // when AnkiConnect is known to be unreachable, skip the requests and queue right away
-        // instead of waiting for each one to time out
         let skipRequests = queueOffline && !isAnkiConnectReachable && URL(string: ankiConnectConfig?.url ?? "") != nil
         var multiNote: [[String: Any]] = []
         var fields: [String: String] = [:]
@@ -373,7 +368,7 @@ class AnkiManager {
                     if skipRequests { throw URLError(.cannotConnectToHost) }
                     _ = try await ankiConnectRequest(action: "storeMediaFile", params: mediaParams)
                 }
-                catch { // storeMediaFile failed. Store for queue
+                catch {
                     multiNote.append([
                         "action": "storeMediaFile",
                         "version": 6,
@@ -402,7 +397,6 @@ class AnkiManager {
             }
             return true
         } catch is URLError where queueOffline {
-            // Queue since offline / cant reach ankiconnect
             multiNote.append([
                 "action": "addNote",
                 "version": 6,
@@ -427,7 +421,6 @@ class AnkiManager {
             return true
 
         } catch {
-            // Duplicate or other anki specific error. Fall through and dont queue!
             return false
         }
     }
@@ -452,7 +445,6 @@ class AnkiManager {
             word.map { savedWords.contains($0) } ?? false
         }
         
-        // skip the AnkiConnect check while offline, it would only wait for the timeout
         guard useAnkiConnect, isAnkiConnectReachable else {
             return results
         }

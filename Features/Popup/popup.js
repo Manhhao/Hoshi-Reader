@@ -1551,7 +1551,6 @@ async function checkDuplicates(entryIndex) {
         return;
     }
     
-    // with the offline queue enabled, mining stays enabled while AnkiConnect is unreachable
     const isOffline = window.useAnkiConnect && !window.isAnkiConnectReachable;
     if (isOffline && !window.queueOffline) {
         getButtonSlots('mine', entryIndex).forEach(slot => {
