@@ -107,6 +107,11 @@ final class SyncStorage {
         if liveShelves.count != shelves.count {
             try BookStorage.saveShelfList(liveShelves)
         }
+        let orders = BookStorage.loadShelfOrders()
+        let liveOrders = orders.filter { $0.value.value != nil }
+        if liveOrders.count != orders.count {
+            try BookStorage.saveShelfOrders(liveOrders)
+        }
         
         try save()
         for root in cleared {
@@ -168,6 +173,7 @@ final class SyncStorage {
             files: record.files
         )
         book.sessions = StatisticsStorage.load(root: root)
+        book.completed = metadata.completed
         
         if !record.deleted {
             if let bookmark = BookStorage.loadBookmark(root: root) {
@@ -214,8 +220,14 @@ final class SyncStorage {
         metadata.renamedTitle = metadata.title == book.metadata.value.title ? nil : book.metadata.value.title
         metadata.modified = book.metadata.modified
         metadata.characterCount = book.characterCount
+        metadata.completed = book.completed
         if !book.deleted {
             metadata.shelves = book.shelves
+            if let published = book.files[.epub], published.value == nil, (oldRecord?.sources[.epub] ?? .min) < published.modified, let epub = metadata.epub {
+                try BookStorage.delete(at: root.appendingPathComponent(epub))
+                try BookStorage.delete(at: root.appendingPathComponent(FileNames.sasayakiTranscript))
+                metadata.epub = nil
+            }
             if let bookmark = book.bookmark {
                 metadata.lastAccess = max(metadata.lastAccess, Date(milliseconds: bookmark.modified))
             }
@@ -331,8 +343,27 @@ final class SyncStorage {
             }
         }
         
+        state.books[book.folder]!.cleanup.insert(state.books[book.folder]!.generation)
         state.books[book.folder]!.pending = true
         try saveChanges()
+    }
+    
+    func handleEPUBRemoval(folder: String, coverChanged: Bool) throws {
+        try prepareBook(root: SyncStorage.resolveBookDirectory(folder: folder))
+        markFileChanged(key: folder, fileType: .epub)
+        if coverChanged {
+            markFileChanged(key: folder, fileType: .cover)
+        }
+        state.books[folder]!.cleanup.insert(state.books[folder]!.generation)
+        try saveChanges()
+    }
+    
+    func isEPUBRemoved(folder: String) -> Bool {
+        guard let record = state.books[folder] else { return false }
+        if let source = record.sources[.epub], source > record.files[.epub]?.modified ?? .min {
+            return true
+        }
+        return record.files[.epub].map { $0.value == nil } ?? false
     }
     
     func deleteLocalBook(key: String) throws {
@@ -349,9 +380,11 @@ final class SyncStorage {
     
     func deleteBook(key: String) throws {
         let root = try SyncStorage.bookDirectory(folder: key)
-        try StatisticsStorage.archive(BookStorage.loadMetadata(root: root)!)
+        if let metadata = BookStorage.loadMetadata(root: root) {
+            try StatisticsStorage.archive(metadata)
+        }
         let archive = try SyncStorage.bookDirectory(folder: key, archived: true)
-        let stored = StatisticsStorage.load(root: archive).isEmpty
+        let stored = !StatisticsStorage.load(root: archive).values.contains { $0.value != nil }
         
         var record = state.books[key]!
         if stored, !record.attached, !GoogleDriveSyncManager.shared.enabled {
@@ -406,9 +439,10 @@ final class SyncStorage {
         try saveChanges()
     }
     
-    func applyShelves(_ shelves: [String: Timestamped<Int?>]) throws {
-        if shelves != BookStorage.loadShelfList() {
-            try BookStorage.saveShelfList(shelves)
+    func applyShelves(_ shelves: SyncShelves) throws {
+        if shelves != SyncShelves.local {
+            try BookStorage.saveShelfList(shelves.shelves)
+            try BookStorage.saveShelfOrders(shelves.orders)
             NotificationCenter.default.post(name: Self.booksChangedNotification, object: nil)
         }
     }
@@ -498,7 +532,7 @@ final class SyncStorage {
     }
     
     static func hasData() throws -> Bool {
-        try bookDirectories().contains { root in
+        try BookStorage.loadShelfList().values.contains { $0.value != nil } || bookDirectories().contains { root in
             if root.deletingLastPathComponent().lastPathComponent == "statistics_archive" {
                 return StatisticsStorage.load(root: root).values.contains { $0.value != nil }
             }

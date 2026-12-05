@@ -8,6 +8,8 @@
 
 import EPUBKit
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 import ZIPFoundation
 
 nonisolated enum FileNames: Sendable {
@@ -15,12 +17,15 @@ nonisolated enum FileNames: Sendable {
     static let bookmark = "bookmark.json"
     static let bookinfo = "bookinfo.json"
     static let shelves = "shelves.json"
+    static let shelfOrders = "shelf_orders.json"
     static let statistics = "statistics.json"
     static let sasayakiMatch = "sasayaki_match.json"
     static let sasayakiPlayback = "sasayaki_playback.json"
     static let sasayakiTranscript = "sasayaki_transcript.json"
     static let highlights = "highlights.json"
     static let pages = "pages.json"
+    static let searchHistory = "search_history.json"
+    static let archivedCover = "cover_archived.jpg"
 }
 
 nonisolated struct BookStorage {
@@ -127,6 +132,41 @@ nonisolated struct BookStorage {
         load(BookInfo.self, from: root.appendingPathComponent(FileNames.bookinfo))
     }
     
+    static func processBookInfo(document: EPUBDocument, root: URL) throws {
+        let bookinfo = BookProcessor.process(document: document)
+        try save(bookinfo, inside: root, as: FileNames.bookinfo)
+        
+        if let bookmark = loadBookmark(root: root) {
+            let position = bookinfo.resolveCharacterPosition(bookmark.characterCount)
+            let resolved = Bookmark(
+                chapterIndex: position?.spineIndex ?? 0,
+                progress: position?.progress ?? 0,
+                characterCount: bookmark.characterCount,
+                lastModified: bookmark.lastModified
+            )
+            try save(resolved, inside: root, as: FileNames.bookmark)
+        }
+    }
+    
+    static func writeThumbnail(from source: URL, to destination: URL, maxPixelSize: Int) -> Bool {
+        guard let image = CGImageSourceCreateWithURL(source as CFURL, nil) else {
+            return false
+        }
+        
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(image, 0, options as CFDictionary),
+              let output = CGImageDestinationCreateWithURL(destination as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
+            return false
+        }
+        
+        CGImageDestinationAddImage(output, thumbnail, nil)
+        return CGImageDestinationFinalize(output)
+    }
+    
     nonisolated static func loadMetadata(root: URL) -> BookMetadata? {
         let url = root.appendingPathComponent(FileNames.metadata)
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)),
@@ -228,6 +268,15 @@ nonisolated struct BookStorage {
         try save(shelves, inside: getBooksDirectory(), as: FileNames.shelves)
     }
     
+    static func loadShelfOrders() -> [String: Timestamped<[String]?>] {
+        guard let booksDirectory = try? getBooksDirectory() else { return [:] }
+        return load([String: Timestamped<[String]?>].self, from: booksDirectory.appendingPathComponent(FileNames.shelfOrders)) ?? [:]
+    }
+    
+    static func saveShelfOrders(_ orders: [String: Timestamped<[String]?>]) throws {
+        try save(orders, inside: getBooksDirectory(), as: FileNames.shelfOrders)
+    }
+    
     static func loadAllBooks() throws -> [BookMetadata] {
         let booksDirectory = try getBooksDirectory()
         
@@ -266,7 +315,10 @@ nonisolated struct BookStorage {
         try? FileManager.default.removeItem(at: tempDirectory)
         try FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
         
-        let destination = tempDirectory.appendingPathComponent(path.deletingPathExtension().lastPathComponent)
+        return try loadEpub(path, into: tempDirectory.appendingPathComponent(path.deletingPathExtension().lastPathComponent))
+    }
+    
+    static func loadEpub(_ path: URL, into destination: URL) throws -> EPUBDocument {
         try FileManager.default.unzipItem(at: path, to: destination)
         
         let parser = EPUBParser()

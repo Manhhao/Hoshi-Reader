@@ -407,6 +407,13 @@ extension GoogleDriveSyncManager {
         } else {
             try FileManager.default.moveItem(at: temporary, to: destination)
         }
+        if fileType == .epub {
+            await Task.detached {
+                let extracted = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                defer { try? FileManager.default.removeItem(at: extracted) }
+                try? BookStorage.processBookInfo(document: BookStorage.loadEpub(destination, into: extracted), root: root)
+            }.value
+        }
         let relative = "Books/" + (record.deleted ? "statistics_archive/" : "") + root.lastPathComponent + "/" + fileName
         try applyDownloadedFile(key: key, fileType: fileType, path: relative, reference: reference)
     }
@@ -486,8 +493,8 @@ extension GoogleDriveSyncManager {
                 
                 for file in files where !file.isFolder && file.name != book.files[.cover]?.value {
                     let current = store.state.books[key]!
-                    let stale = file.name.hasSuffix(FileNames.sasayakiMatch) && file.name != current.files[.sasayaki]?.value
-                    if !current.deleted && !stale {
+                    let referenced = [current.files[.epub]?.value, current.files[.sasayaki]?.value].contains(file.name)
+                    if !current.deleted && referenced {
                         continue
                     }
                     if file.isRecent {

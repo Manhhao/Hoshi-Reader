@@ -24,7 +24,7 @@ struct DailyGoalView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 20) {
                     gauge
-                        .frame(width: 320, height: 160)
+                        .frame(width: 340, height: 170)
                     statGrid
                         .frame(minWidth: 320, maxWidth: 460)
                         .frame(maxWidth: .infinity)
@@ -32,6 +32,7 @@ struct DailyGoalView: View {
                 
                 VStack(spacing: 0) {
                     gauge
+                        .frame(maxWidth: 340)
                     Divider()
                         .padding(.top, 18)
                         .padding(.bottom, 14)

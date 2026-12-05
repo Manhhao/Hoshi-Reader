@@ -26,14 +26,13 @@ enum ContentsTab: CaseIterable, Identifiable {
 struct ContentsSheet: View {
     @Bindable var viewModel: ReaderViewModel
     let readerTheme: ColorScheme
-    let onImageSelected: (URL) -> Void
+    let backgroundColor: Color
     
     @Environment(\.dismiss) private var dismiss
     
     @State private var showJumpToAlert = false
     @State private var showInvalidInputAlert = false
     @State private var jumpToInput = ""
-    @State private var detent: PresentationDetent = .medium
     @State private var searchText = ""
     @State private var searchQuery = ""
     @State private var searchResults: [SearchResult]?
@@ -76,7 +75,6 @@ struct ContentsSheet: View {
                 prompt: "Search book"
             )
             .onSubmit(of: .search) {
-                detent = .large
                 searchQuery = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             }
             .onChange(of: isSearchPresented) { _, presented in
@@ -103,7 +101,7 @@ struct ContentsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDetents([.large])
         .preferredColorScheme(readerTheme)
         .alert("Jump to", isPresented: $showJumpToAlert) {
             TextField("Character count", text: $jumpToInput)
@@ -133,7 +131,6 @@ struct ContentsSheet: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         Button {
-                            detent = .large
                             jumpToInput = ""
                             showJumpToAlert = true
                         } label: {
@@ -190,9 +187,7 @@ struct ContentsSheet: View {
                 }
             )
         case .gallery:
-            GalleryView(images: viewModel.imageURLs) { url in
-                onImageSelected(url)
-            }
+            GalleryView(images: viewModel.imageURLs, backgroundColor: backgroundColor)
         }
     }
     

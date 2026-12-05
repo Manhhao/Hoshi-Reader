@@ -15,6 +15,7 @@ import EPUBKit
 class BookshelfViewModel {
     var books: [BookMetadata] = []
     var shelves: [BookShelf] = []
+    var shelfOrders: [String: [String]] = [:]
     private(set) var isLoaded = false
     var googleDriveBooks: [BookMetadata] = []
     var isImporting: Bool = false
@@ -71,6 +72,7 @@ class BookshelfViewModel {
             .compactMap { name, shelf in shelf.value.map { (name: name, position: $0) } }
             .sorted { ($0.position, $0.name) < ($1.position, $1.name) }
             .map { shelf in BookShelf(name: shelf.name, bookIds: books.filter { $0.shelves?[shelf.name]?.value == true }.map(\.id)) }
+        shelfOrders = BookStorage.loadShelfOrders().compactMapValues(\.value)
     }
     
     func updateShelfList(_ update: (inout [String: Timestamped<Int?>]) -> Void) {
@@ -116,14 +118,44 @@ class BookshelfViewModel {
         for id in shelves.first(where: { $0.name == name })!.bookIds {
             updateMemberships([name: false], bookId: id)
         }
+        if shelfOrders[name] != nil {
+            setShelfOrder(nil, name: name)
+        }
         updateShelfList { $0[name] = Timestamped(modified: Date.now.milliseconds, value: nil) }
     }
     
-    func moveShelves(from source: IndexSet, to destination: Int) {
-        shelves.move(fromOffsets: source, toOffset: destination)
+    func setShelfOrder(_ order: [String]?, name: String) {
+        var orders = BookStorage.loadShelfOrders()
+        orders[name] = Timestamped(modified: Date.now.milliseconds, value: order)
+        try? BookStorage.saveShelfOrders(orders)
+        try? SyncStorage.shared.handleShelvesChange()
+        loadShelves()
+    }
+    
+    func renameShelf(name: String, to newName: String) {
+        let newName = newName.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        guard !newName.isEmpty, !shelves.contains(where: { $0.name == newName }) else { return }
+        let members = shelves.first { $0.name == name }!.bookIds
+        for book in books where members.contains(book.id) || book.shelves?[newName]?.value == true {
+            updateMemberships([name: false, newName: members.contains(book.id)], bookId: book.id)
+        }
+        if let order = shelfOrders[name] {
+            setShelfOrder(nil, name: name)
+            setShelfOrder(order, name: newName)
+        }
         updateShelfList { list in
-            for (index, shelf) in shelves.enumerated() {
-                list[shelf.name] = Timestamped(modified: Date.now.milliseconds, value: index)
+            let position = list[name]?.value
+            list[name] = Timestamped(modified: Date.now.milliseconds, value: nil)
+            list[newName] = Timestamped(modified: Date.now.milliseconds, value: position)
+        }
+    }
+    
+    func reorderShelves(_ names: [String]) {
+        var remaining = names[...]
+        let order = shelves.map { names.contains($0.name) ? remaining.removeFirst() : $0.name }
+        updateShelfList { list in
+            for (index, name) in order.enumerated() {
+                list[name] = Timestamped(modified: Date.now.milliseconds, value: index)
             }
         }
     }
@@ -134,8 +166,21 @@ class BookshelfViewModel {
     }
     
     func moveBooks(_ books: Set<BookMetadata>, to name: String?) {
+        let sources = shelfNames(containing: books)
         for book in books {
             moveBook(book.id, to: name)
+        }
+        deleteEmptyShelves(sources)
+    }
+    
+    private func shelfNames(containing books: Set<BookMetadata>) -> Set<String> {
+        let ids = Set(books.map(\.id))
+        return Set(shelves.filter { !ids.isDisjoint(with: $0.bookIds) }.map(\.name))
+    }
+    
+    private func deleteEmptyShelves(_ names: Set<String>) {
+        for shelf in shelves where names.contains(shelf.name) && shelf.bookIds.isEmpty {
+            deleteShelf(name: shelf.name)
         }
     }
     
@@ -152,18 +197,15 @@ class BookshelfViewModel {
         }
     }
     
-    func shelfSections(sortedBy: SortOption, showReading: Bool = false) -> [ShelfSection] {
+    func shelfSections(sortedBy: SortOption, reversed: Bool, showReading: Bool = false, showCompleted: Bool = false) -> [ShelfSection] {
         var sections: [ShelfSection] = []
         
         if showReading {
-            let reading = books.filter {
-                let p = progress(for: $0)
-                return p > 0 && p < 0.999
-            }
+            let reading = books.filter { progress(for: $0) > 0 && !isFinished($0) }
             if !reading.isEmpty {
                 sections.append(ShelfSection(
                     shelf: BookShelf(name: "Reading", bookIds: []),
-                    books: sortBooks(reading, by: sortedBy),
+                    books: sortBooks(reading, by: sortedBy, reversed: reversed),
                     isReading: true
                 ))
             }
@@ -171,35 +213,63 @@ class BookshelfViewModel {
         
         for shelf in shelves {
             let shelvedBooks = books.filter { shelf.bookIds.contains($0.id) }
-            sections.append(ShelfSection(shelf: shelf, books: sortBooks(shelvedBooks, by: sortedBy)))
+            sections.append(ShelfSection(shelf: shelf, books: sortBooks(shelvedBooks, by: sortedBy, reversed: reversed, order: shelfOrders[shelf.name])))
+        }
+        
+        if showCompleted {
+            let completed = books.filter(isFinished)
+            if !completed.isEmpty {
+                sections.append(ShelfSection(
+                    shelf: BookShelf(name: "Completed", bookIds: []),
+                    books: sortCompleted(completed, by: sortedBy, reversed: reversed),
+                    isCompleted: true
+                ))
+            }
         }
         
         if !googleDriveBooks.isEmpty {
             sections.append(ShelfSection(
                 shelf: BookShelf(name: "Google Drive", bookIds: []),
-                books: sortBooks(googleDriveBooks, by: sortedBy),
+                books: sortBooks(googleDriveBooks, by: sortedBy, reversed: reversed),
                 isGoogleDrive: true
             ))
         }
         
         let shelvedIds = Set(shelves.flatMap { $0.bookIds })
-        let unshelved = books.filter { !shelvedIds.contains($0.id) }
-        sections.append(ShelfSection(shelf: nil, books: sortBooks(unshelved, by: sortedBy)))
+        let unshelved = books.filter { !shelvedIds.contains($0.id) && !(showCompleted && isFinished($0)) }
+        sections.append(ShelfSection(shelf: nil, books: sortBooks(unshelved, by: sortedBy, reversed: reversed)))
         
         return sections
     }
     
-    func sortBooks(_ books: [BookMetadata], by option: SortOption) -> [BookMetadata] {
-        switch option {
+    func sortBooks(_ books: [BookMetadata], by option: SortOption, reversed: Bool, order: [String]? = nil) -> [BookMetadata] {
+        var sorted = switch option {
         case .recent:
-            return books.sorted { $0.lastAccess > $1.lastAccess }
+            books.sorted { $0.lastAccess > $1.lastAccess }
         case .title:
-            return books.sorted { $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending }
+            books.sorted { $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending }
         }
+        
+        if reversed {
+            sorted.reverse()
+        }
+        
+        guard let order else {
+            return sorted
+        }
+        
+        let positions = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+        return sorted.sorted { positions[$0.folder, default: order.count] < positions[$1.folder, default: order.count] }
     }
     
-    func sortedBooks(by option: SortOption) -> [BookMetadata] {
-        sortBooks(books, by: option)
+    private func sortCompleted(_ books: [BookMetadata], by option: SortOption, reversed: Bool) -> [BookMetadata] {
+        guard option == .recent else {
+            return sortBooks(books, by: option, reversed: reversed)
+        }
+        
+        let dated = books.filter { $0.completionDate != nil }.sorted { $0.completionDate! > $1.completionDate! }
+        let unknown = sortBooks(books.filter { $0.completionDate == nil }, by: .recent, reversed: false)
+        return (reversed ? dated.reversed() : dated) + unknown
     }
     
     nonisolated private static func loadLibrary() throws -> (books: [BookMetadata], progress: [UUID: Double]) {
@@ -234,6 +304,10 @@ class BookshelfViewModel {
         bookProgress[book.id] ?? 0.0
     }
     
+    private func isFinished(_ book: BookMetadata) -> Bool {
+        book.isCompleted || progress(for: book) >= 0.999
+    }
+    
     func deleteLocalBook(_ book: BookMetadata) {
         do {
             try SyncStorage.shared.deleteLocalBook(key: book.folder)
@@ -247,11 +321,13 @@ class BookshelfViewModel {
             sasayakiTask?.cancel()
         }
         do {
+            let sources = shelfNames(containing: [book])
             let bookURL = try BookStorage.getBooksDirectory().appendingPathComponent(book.folder)
             try SyncStorage.shared.prepareBook(root: bookURL)
             try SyncStorage.shared.deleteBook(key: book.folder)
             books.removeAll { $0.id == book.id }
             loadShelves()
+            deleteEmptyShelves(sources)
         } catch {
             showError(message: error.localizedDescription)
         }
@@ -427,6 +503,11 @@ class BookshelfViewModel {
     }
     
     func downloadBook(_ book: BookMetadata, onOpen: @escaping (BookMetadata) -> Void) {
+        if isEPUBRemoved(book) {
+            showError(message: String(localized: "The EPUB of this book was removed."))
+            return
+        }
+        
         openTarget = book.id
         Task {
             guard let downloaded = await download(book), openTarget == book.id else { return }
@@ -530,24 +611,63 @@ class BookshelfViewModel {
         }
     }
     
-    func markRead(book: BookMetadata) {
+    func markRead(book: BookMetadata, completed: Int64) {
         let directory = try! BookStorage.getBooksDirectory()
         let url = directory.appendingPathComponent(book.folder)
-        guard let bookInfo = BookStorage.loadBookInfo(root: url) else { return }
+        let bookInfo = BookStorage.loadBookInfo(root: url)
+        guard let characterCount = bookInfo?.characterCount ?? book.characterCount else { return }
         
         let bookmark = Bookmark(
-            chapterIndex: bookInfo.chapterInfo.values.compactMap(\.spineIndex).max() ?? 0,
+            chapterIndex: bookInfo?.chapterInfo.values.compactMap(\.spineIndex).max() ?? 0,
             progress: 1,
-            characterCount: bookInfo.characterCount,
+            characterCount: characterCount,
             lastModified: Date()
         )
         
         try? BookStorage.save(bookmark, inside: url, as: FileNames.bookmark)
-        try? SyncStorage.shared.handleBookChange(folder: book.folder)
+        setCompleted(completed, book: book)
         bookProgress = Self.loadBookProgress(books)
     }
     
+    func setCompleted(_ value: Int64?, book: BookMetadata) {
+        let index = books.firstIndex { $0.id == book.id }!
+        let root = try! BookStorage.getBooksDirectory().appendingPathComponent(book.folder)
+        var metadata = BookStorage.loadMetadata(root: root)!
+        metadata.completed = Timestamped(modified: Date.now.milliseconds, value: value)
+        try? BookStorage.saveMetadata(metadata, inside: root)
+        try? SyncStorage.shared.handleBookChange(folder: metadata.folder)
+        books[index] = metadata
+    }
+    
+    func isEPUBRemoved(_ book: BookMetadata) -> Bool {
+        book.epub == nil && SyncStorage.shared.isEPUBRemoved(folder: book.folder)
+    }
+    
+    func removeEPUB(_ book: BookMetadata) {
+        let index = books.firstIndex { $0.id == book.id }!
+        let root = try! BookStorage.getBooksDirectory().appendingPathComponent(book.folder)
+        var metadata = BookStorage.loadMetadata(root: root)!
+        try? BookStorage.delete(at: root.appendingPathComponent(metadata.epub!))
+        try? BookStorage.delete(at: root.appendingPathComponent(FileNames.sasayakiTranscript))
+        metadata.epub = nil
+        
+        let archivedCover = root.appendingPathComponent(FileNames.archivedCover)
+        var coverChanged = false
+        if let cover = metadata.coverURL, BookStorage.writeThumbnail(from: cover, to: archivedCover, maxPixelSize: 720) {
+            try? BookStorage.delete(at: cover)
+            metadata.cover = "Books/\(book.folder)/\(FileNames.archivedCover)"
+            coverChanged = true
+        }
+        
+        try? BookStorage.saveMetadata(metadata, inside: root)
+        try? SyncStorage.shared.handleEPUBRemoval(folder: book.folder, coverChanged: coverChanged)
+        books[index] = metadata
+    }
+    
     func canMarkUnread(book: BookMetadata) -> Bool {
+        if book.isCompleted {
+            return true
+        }
         let url = try! BookStorage.getBooksDirectory().appendingPathComponent(book.folder)
         if let bookmark = BookStorage.loadBookmark(root: url),
            bookmark.chapterIndex > 0 || bookmark.progress > 0 || bookmark.characterCount > 0 {
@@ -562,7 +682,7 @@ class BookshelfViewModel {
         
         let bookmark = Bookmark(chapterIndex: 0, progress: 0, characterCount: 0, lastModified: Date())
         try? BookStorage.save(bookmark, inside: url, as: FileNames.bookmark)
-        try? SyncStorage.shared.handleBookChange(folder: book.folder)
+        setCompleted(nil, book: book)
         bookProgress = Self.loadBookProgress(books)
     }
     
@@ -800,6 +920,7 @@ class BookshelfViewModel {
                 let coverDestination = "Books/\(bookFolder.lastPathComponent)/\(URL(fileURLWithPath: coverPath).lastPathComponent)"
                 try BookStorage.copyFile(from: coverSourceURL, to: coverDestination)
                 coverURL = coverDestination
+                try BookStorage.delete(at: bookFolder.appendingPathComponent(FileNames.archivedCover))
             }
             
             let existing = BookStorage.loadMetadata(root: bookFolder)
@@ -815,21 +936,10 @@ class BookshelfViewModel {
             
             metadata.renamedTitle = existing?.renamedTitle
             metadata.shelves = existing?.shelves
-            let bookinfo = BookProcessor.process(document: document)
+            metadata.completed = existing?.completed
             
             try BookStorage.save(metadata, inside: bookFolder, as: FileNames.metadata)
-            try BookStorage.save(bookinfo, inside: bookFolder, as: FileNames.bookinfo)
-            
-            if let bookmark = BookStorage.loadBookmark(root: bookFolder) {
-                let position = bookinfo.resolveCharacterPosition(bookmark.characterCount)
-                let resolved = Bookmark(
-                    chapterIndex: position?.spineIndex ?? 0,
-                    progress: position?.progress ?? 0,
-                    characterCount: bookmark.characterCount,
-                    lastModified: bookmark.lastModified
-                )
-                try BookStorage.save(resolved, inside: bookFolder, as: FileNames.bookmark)
-            }
+            try BookStorage.processBookInfo(document: document, root: bookFolder)
         } catch {
             try? BookStorage.delete(at: localURL)
             try? BookStorage.delete(at: bookFolder)
@@ -840,7 +950,7 @@ class BookshelfViewModel {
     nonisolated private static func findCoverInManifest(document: EPUBDocument) -> String? {
         // EPUB3
         // <item href="Images/embed0028_HD.jpg" properties="cover-image" id="embed0028_HD" media-type="image/jpeg"/>
-        if let coverItem = document.manifest.items.values.first(where: { $0.property?.contains("cover-image") == true }) {
+        if let coverItem = document.manifest.items.values.first(where: { $0.property?.contains("cover-image") == true && $0.mediaType != .svg }) {
             return coverItem.path
         }
         
@@ -878,10 +988,14 @@ struct ShelfSection: Identifiable {
     var books: [BookMetadata]
     var isReading: Bool = false
     var isGoogleDrive: Bool = false
+    var isCompleted: Bool = false
     
     var id: String {
         if isReading {
             return "__reading__"
+        }
+        if isCompleted {
+            return "__completed__"
         }
         if isGoogleDrive {
             return "__gdrive__"

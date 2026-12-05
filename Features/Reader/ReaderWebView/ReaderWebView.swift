@@ -37,7 +37,8 @@ enum WebViewCommand {
     case jumpToFragment(String)
     case clearSelection
     case updateTextColor(String?)
-    case updateSasayakiColors(textHex: String, backgroundHex: String)
+    case updateSasayakiColors(textHex: String, backgroundHex: String, underlineHex: String)
+    case updateSasayakiUnderlineThickness(Double)
     case applySasayakiCues(String, completion: (() -> Void)? = nil)
     case highlightSasayakiCue(id: String, reveal: Bool)
     case clearSasayakiCue
@@ -80,6 +81,8 @@ final class HoshiWKWebView: WKWebView {
     var onHighlightCreated: ((HighlightColor, HighlightData) -> Void)?
     var onHighlightUpdated: ((HighlightColor, UUID) -> Void)?
     var hasSelection: Bool = false
+    
+    override var safeAreaInsets: UIEdgeInsets { .zero }
     
     // https://stackoverflow.com/a/78488754
     override func buildMenu(with builder: UIMenuBuilder) {
@@ -134,15 +137,19 @@ struct ReaderWebView: UIViewRepresentable {
     let rootURL: URL
     let layout: WebViewState
     let spineURLs: [URL]
+    var secondSidePages: Set<URL> = []
+    var pairedImages: [URL: URL] = [:]
     var onPagesChanged: ([[Int]]) -> Void
     var onPageChanged: (URL, Int) -> Void
     let viewSize: CGSize
     var topInset: CGFloat = 0
     var bottomInset: CGFloat = 0
+    var foldWidth: CGFloat = 0
     let bridge: WebViewBridge
     let textColor: String?
     let sasayakiTextColor: Color
     let sasayakiBackgroundColor: Color
+    let sasayakiUnderlineColor: Color
     var onNextSpine: () -> Bool
     var onPreviousSpine: () -> Bool
     var onSaveBookmark: (Double) -> Void
@@ -157,6 +164,9 @@ struct ReaderWebView: UIViewRepresentable {
     var onHighlightUpdated: (HighlightColor, UUID) -> Void
     var onImageTapped: (URL) -> Void
     var onPageCuesChanged: ([String], Bool?) -> Void
+    var pageCurl: PageCurlController?
+    var isSnapshotter = false
+    var snapshotterIndex = 0
     let maxSelectionLength: Int = 16
     
     func makeCoordinator() -> Coordinator {
@@ -164,6 +174,10 @@ struct ReaderWebView: UIViewRepresentable {
     }
     
     func makeUIView(context: Context) -> WKWebView {
+        if isSnapshotter, let pageCurl {
+            return pageCurl.makeSnapshotter(context.coordinator, index: snapshotterIndex, size: viewSize)
+        }
+        
         let config = WKWebViewConfiguration()
         config.userContentController.add(context.coordinator, name: "textSelected")
         config.userContentController.add(context.coordinator, name: "restoreCompleted")
@@ -172,16 +186,12 @@ struct ReaderWebView: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "pageChanged")
         config.defaultWebpagePreferences.preferredContentMode = .mobile
         
-        let webView = HoshiWKWebView(frame: .zero, configuration: config)
+        let webView = HoshiWKWebView(frame: CGRect(origin: .zero, size: viewSize), configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        readerViewController?.setContentScrollView(webView.scrollView)
-        if #available(iOS 26.0, *) {
-            webView.scrollView.topEdgeEffect.style = .soft
-            webView.scrollView.bottomEdgeEffect.style = .soft
-        }
+        readerViewController.value?.setReaderScrollView(webView.scrollView)
         webView.scrollView.isScrollEnabled = false
         webView.navigationDelegate = context.coordinator
         
@@ -230,6 +240,13 @@ struct ReaderWebView: UIViewRepresentable {
     
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.parent = self
+        if isSnapshotter {
+            pageCurl?.requestCaptures()
+            return
+        }
+        if let webView = webView as? HoshiWKWebView {
+            pageCurl?.attachLive(context.coordinator, webView: webView)
+        }
         context.coordinator.measurePages()
         
         if !bridge.pendingCommands.isEmpty {
@@ -262,16 +279,20 @@ struct ReaderWebView: UIViewRepresentable {
                     } else {
                         webView.evaluateJavaScript("document.documentElement.style.removeProperty('--hoshi-text-color')") { _, _ in }
                     }
-                case .updateSasayakiColors(let textHex, let backgroundHex):
+                case .updateSasayakiColors(let textHex, let backgroundHex, let underlineHex):
                     webView.evaluateJavaScript("""
                         document.documentElement.style.setProperty('--hoshi-sasayaki-text-color', '\(textHex)');
                         document.documentElement.style.setProperty('--hoshi-sasayaki-background-color', '\(backgroundHex)');
+                        document.documentElement.style.setProperty('--hoshi-sasayaki-underline-color', '\(underlineHex)');
                     """) { _, _ in }
+                case .updateSasayakiUnderlineThickness(let thickness):
+                    webView.evaluateJavaScript("document.documentElement.style.setProperty('--hoshi-sasayaki-underline-thickness', '\(thickness)px')") { _, _ in }
                 case .applySasayakiCues(let cues, let completion):
                     webView.evaluateJavaScript("window.hoshiReader.applySasayakiCues(\(cues))") { _, _ in completion?() }
                 case .highlightSasayakiCue(let id, let reveal):
                     let revealFlag = reveal ? "true" : "false"
                     let cue = context.coordinator.javaScriptStringLiteral(id)
+                    pageCurl?.requestCaptures()
                     webView.evaluateJavaScript("window.hoshiReader.highlightSasayakiCue(\(cue), \(revealFlag))") { result, _ in
                         if let progress = result as? Double {
                             onPageTurn()
@@ -280,6 +301,7 @@ struct ReaderWebView: UIViewRepresentable {
                         }
                     }
                 case .clearSasayakiCue:
+                    pageCurl?.requestCaptures()
                     webView.evaluateJavaScript("window.hoshiReader.clearSasayakiCue()") { _, _ in }
                 case .scrollToSasayakiImage(let index, let completion):
                     webView.evaluateJavaScript("window.hoshiReader.scrollToSasayakiImage(\(index))") { result, _ in
@@ -321,7 +343,15 @@ struct ReaderWebView: UIViewRepresentable {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "selectionState")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "imageTapped")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "pageChanged")
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "snapshotterReady")
         coordinator.stopMeasuringPages()
+    }
+    
+    func snapshotter(_ index: Int) -> ReaderWebView {
+        var copy = self
+        copy.isSnapshotter = true
+        copy.snapshotterIndex = index
+        return copy
     }
     
     class Coordinator: NSObject, WKNavigationDelegate, UIGestureRecognizerDelegate, WKScriptMessageHandler {
@@ -344,14 +374,13 @@ struct ReaderWebView: UIViewRepresentable {
         
         init(_ parent: ReaderWebView) {
             self.parent = parent
-            if let cache = BookStorage.load(PageCache.self, from: parent.rootURL.appendingPathComponent(FileNames.pages)),
-               cache.layout == parent.layout {
+            if let cache = BookStorage.load([PageCache].self, from: parent.rootURL.appendingPathComponent(FileNames.pages))?.first(where: { $0.layout == parent.layout }) {
                 pageStarts = cache.pageStarts
             }
         }
         
         func measurePages() {
-            guard parent.userConfig.readerProgressCount == .pages else {
+            guard parent.userConfig.readerProgressCount == .pages || parent.userConfig.readerProgressCount == .characters && parent.foldWidth > 0 && parent.userConfig.readerAlwaysShowProgress else {
                 stopMeasuringPages()
                 return
             }
@@ -378,14 +407,21 @@ struct ReaderWebView: UIViewRepresentable {
         }
         
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "snapshotterReady" {
+                if let lastPage = message.body as? Int, message.frameInfo.request.url?.path == currentURL?.path {
+                    parent.pageCurl?.snapshotterReady(self, lastPage: lastPage)
+                }
+                return
+            }
             if message.name == "spineMeasured" {
                 guard message.webView === pagesWebView, let starts = message.body as? [Int],
                       let appDirectory = try? BookStorage.getAppDirectory() else { return }
                 pageStarts.append(starts)
                 let spineIndex = pageStarts.count
                 if spineIndex == parent.spineURLs.count {
-                    let cache = PageCache(layout: parent.layout, pageStarts: pageStarts)
-                    try? BookStorage.save(cache, inside: parent.rootURL, as: FileNames.pages)
+                    let caches = BookStorage.load([PageCache].self, from: parent.rootURL.appendingPathComponent(FileNames.pages)) ?? []
+                    let cache = [PageCache(layout: parent.layout, pageStarts: pageStarts)] + caches.filter { $0.layout != parent.layout && $0.layout.content == parent.layout.content }
+                    try? BookStorage.save(Array(cache.prefix(6)), inside: parent.rootURL, as: FileNames.pages)
                     parent.onPagesChanged(pageStarts)
                     stopMeasuringPages()
                 } else {
@@ -396,6 +432,9 @@ struct ReaderWebView: UIViewRepresentable {
             if message.name == "pageChanged" {
                 if let page = message.body as? Int, let url = message.webView?.url {
                     parent.onPageChanged(url, page)
+                    if let pageCurl = parent.pageCurl {
+                        afterPaint { pageCurl.livePageChanged(page) }
+                    }
                 }
                 return
             }
@@ -415,8 +454,10 @@ struct ReaderWebView: UIViewRepresentable {
                 if shouldSyncProgressAfterRestore {
                     shouldSyncProgressAfterRestore = false
                     syncLinkJumpProgress()
+                } else if pendingProgress >= 0.99 {
+                    saveBookmark()
                 }
-                UIView.animate(withDuration: 0.25) {
+                UIView.animate(withDuration: parent.pageCurl?.isActive == true ? 0 : 0.25) {
                     message.webView?.alpha = 1
                 }
                 message.webView?.evaluateJavaScript(textAnimationScript) { _, _ in }
@@ -504,13 +545,18 @@ struct ReaderWebView: UIViewRepresentable {
             let horizontalPadding = Double(parent.userConfig.horizontalPadding)
             let topInset = Double(parent.topInset)
             let bottomInset = Double(parent.bottomInset)
+            let foldWidth = Double(parent.foldWidth)
+            let spread = foldWidth > 0
             
             let writingMode = parent.userConfig.verticalWriting ? "vertical-rl" : "horizontal-tb"
             
-            let gap = "\(horizontalPadding)vw"
-            let columnWidth = "calc(var(--page-width, 100vw) - \(gap) - 1px)"
+            let pages = spread ? 2 : 1
+            let gap = spread ? "max(\(foldWidth)px, \(horizontalPadding)vw)" : "\(horizontalPadding)vw"
+            let columnWidth = "calc(var(--page-width, 100vw) / \(pages) - \(gap) - 1px)"
             
             let sidePadding = "calc(\(gap) / 2)"
+            let halfPadding = "calc(var(--page-width, 100vw) / 2 + \(sidePadding))"
+            let leftPadding = spread && parent.userConfig.verticalWriting ? halfPadding : sidePadding
             let topPadding = "calc(\(verticalPadding / 2)vh + \(topInset)px)"
             let bottomPadding = "calc(\(verticalPadding / 2)vh + \(bottomInset)px)"
             
@@ -522,7 +568,7 @@ struct ReaderWebView: UIViewRepresentable {
             let textColorCss = """
             @media (prefers-color-scheme: light) { :root { --hoshi-text-color: #000; } }
             @media (prefers-color-scheme: dark) { :root { --hoshi-text-color: #fff; } }
-            html, body { color: var(--hoshi-text-color) !important; }
+            html, body { color: var(--hoshi-text-color) !important; background-color: transparent !important; }
             """
             
             let textColorOverrideJs: String = {
@@ -633,11 +679,29 @@ struct ReaderWebView: UIViewRepresentable {
                 """
             }
             
+            var imageSideCss = ""
+            if spread {
+                let firstLeft = parent.userConfig.verticalWriting ? halfPadding : sidePadding
+                let firstRight = parent.userConfig.verticalWriting ? sidePadding : halfPadding
+                imageSideCss = """
+                html.hoshi-image-page body {
+                    padding-left: \(firstLeft) !important;
+                    padding-right: \(firstRight) !important;
+                }
+                html.hoshi-image-second body {
+                    padding-left: \(firstRight) !important;
+                    padding-right: \(firstLeft) !important;
+                }
+                """
+            }
+            
             let css = """
             \(fontFaceCss)
             :root {
                 --hoshi-sasayaki-text-color: \(UIColor(parent.sasayakiTextColor).hexString);
                 --hoshi-sasayaki-background-color: \(UIColor(parent.sasayakiBackgroundColor).hexString);
+                --hoshi-sasayaki-underline-color: \(UIColor(parent.sasayakiUnderlineColor).hexString);
+                --hoshi-sasayaki-underline-thickness: \(parent.userConfig.sasayakiUnderlineThickness)px;
                 \(contentSize)
             }
             html, body {
@@ -659,7 +723,7 @@ struct ReaderWebView: UIViewRepresentable {
                 -webkit-column-axis: horizontal !important;
                 column-width: \(columnWidth) !important;
                 column-gap: \(gap);
-                padding: \(topPadding) \(sidePadding) \(bottomPadding) \(sidePadding) !important;
+                padding: \(topPadding) \(sidePadding) \(bottomPadding) \(leftPadding) !important;
                 \(gridCss)
             }
             body * {
@@ -686,6 +750,42 @@ struct ReaderWebView: UIViewRepresentable {
                 margin: auto !important;
                 break-inside: avoid !important;
                 -webkit-column-break-inside: avoid !important;
+            }
+            html.hoshi-image-page body {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+            \(imageSideCss)
+            html.hoshi-image-wide body {
+                padding-left: \(sidePadding) !important;
+                padding-right: \(sidePadding) !important;
+            }
+            html.hoshi-image-wide img.block-img,
+            html.hoshi-image-wide svg {
+                max-width: calc(var(--page-width, 100vw) - \(gap)) !important;
+            }
+            html.hoshi-image-pair body {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr;
+                column-gap: \(gap);
+                align-items: center;
+                justify-items: center;
+                writing-mode: horizontal-tb !important;
+                direction: \(parent.userConfig.verticalWriting ? "rtl" : "ltr");
+                padding-left: \(sidePadding) !important;
+                padding-right: \(sidePadding) !important;
+            }
+            .hoshi-image-column {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: \(columnWidth) !important;
+                height: \(imgHeight) !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                text-indent: 0 !important;
+                break-inside: avoid !important;
             }
             .blur-wrapper {
                 display: table;
@@ -721,6 +821,8 @@ struct ReaderWebView: UIViewRepresentable {
             .hoshi-sasayaki-cue.hoshi-sasayaki-active {
                 color: var(--hoshi-sasayaki-text-color) !important;
                 background-color: var(--hoshi-sasayaki-background-color) !important;
+                text-decoration: underline var(--hoshi-sasayaki-underline-color) var(--hoshi-sasayaki-underline-thickness) !important;
+                text-underline-position: under right !important;
             }
             .hoshi-fragment {
                 display: block !important;
@@ -736,13 +838,15 @@ struct ReaderWebView: UIViewRepresentable {
             """
             
             let spacerJs: String = {
-                guard horizontalPadding > 0 else { return "" }
+                guard spread || horizontalPadding > 0 else { return "" }
                 return """
-                var spacer = document.createElement('div');
-                spacer.style.\(parent.userConfig.verticalWriting ? "width" : "height") = '100%';
-                spacer.style.display = 'block';
-                spacer.style.breakInside = 'avoid';
-                document.body.appendChild(spacer);
+                for (var i = 0; i < \(pages); i++) {
+                    var spacer = document.createElement('div');
+                    spacer.style.\(parent.userConfig.verticalWriting ? "width" : "height") = '100%';
+                    spacer.style.display = 'block';
+                    spacer.style.breakInside = 'avoid';
+                    document.body.appendChild(spacer);
+                }
                 """
             }()
             
@@ -795,8 +899,50 @@ struct ReaderWebView: UIViewRepresentable {
                 }()
                 pendingFragment = nil
                 
-                setupScript = [sasayakiSetupScript, highlightsSetupScript, initialRestoreScript].joined(separator: "\n")
+                setupScript = [sasayakiSetupScript, highlightsSetupScript, parent.isSnapshotter ? PageSnapshotter.readyScript : initialRestoreScript].joined(separator: "\n")
             }
+            
+            var pairScript = ""
+            if spread, let pairedImage = currentURL.flatMap({ parent.pairedImages[$0] }) {
+                pairScript = """
+                var pair = document.createElement('img');
+                pair.src = '\(pairedImage.absoluteString)';
+                pair.className = 'block-img';
+                document.body.append(pair);
+                setupImage(pair, pair.src, true);
+                document.documentElement.classList.add('hoshi-image-pair');
+                """
+            }
+            let secondSide = currentURL.map(parent.secondSidePages.contains) ?? false
+            
+            let columnScript = """
+            var reader = window.hoshiReader;
+            var vertical = reader.isVertical();
+            var pageOf = rect => Math.floor(reader.pageOffset(rect, vertical) / (reader.pageWidth / reader.pages));
+            var textPage = (block, forward) => {
+                var walker = reader.createWalker();
+                walker.currentNode = block;
+                var range = document.createRange();
+                var node;
+                while (node = forward ? walker.nextNode() : walker.previousNode()) {
+                    range.selectNodeContents(node);
+                    var rects = [...range.getClientRects()].filter(rect => rect.width && rect.height);
+                    if (rects.length) {
+                        return pageOf(forward ? rects[0] : rects[rects.length - 1]);
+                    }
+                }
+            };
+            document.querySelectorAll('img.block-img').forEach(image => {
+                var block = (image.closest('.blur-wrapper') || image).parentElement;
+                if (block === document.body || block.children.length !== 1 || block.innerText.trim()) {
+                    return;
+                }
+                var page = pageOf(image.getBoundingClientRect());
+                if (textPage(block, false) !== page && textPage(block, true) !== page) {
+                    block.classList.add('hoshi-image-column');
+                }
+            });
+            """
             
             let script = """
             (function() {
@@ -823,6 +969,7 @@ struct ReaderWebView: UIViewRepresentable {
                 \(highlightsJs)
                 \(paragraphJs)
                 window.hoshiReader.pageWidth = \(pageWidth);
+                window.hoshiReader.pages = \(pages);
                 window.hoshiReader.registerCopyText();
                 
                 \(furiganaJs)
@@ -902,9 +1049,19 @@ struct ReaderWebView: UIViewRepresentable {
                 });
                 
                 Promise.all(imagePromises).then(() => {
+                    var pageImages = document.querySelectorAll('img.block-img, svg image');
+                    if (pageImages.length === 1 && !document.body.innerText.trim()) {
+                        var image = pageImages[0];
+                        var size = image.getBBox?.() ?? { width: image.naturalWidth, height: image.naturalHeight };
+                        document.body.replaceChildren(image.ownerSVGElement || image.closest('.blur-wrapper') || image);
+                        document.documentElement.classList.add('hoshi-image-page');
+                        document.documentElement.classList.toggle('hoshi-image-wide', size.width > size.height);
+                        document.documentElement.classList.toggle('hoshi-image-second', \(secondSide));
+                        \(pairScript)
+                    }
                     return window.hoshiReader.awaitFonts();
                 }).then(() => {
-                    \(parent.userConfig.paragraphMode ? "window.hoshiParagraph.layoutParagraphs(\(parent.userConfig.maxSentencesPerPage), \(parent.userConfig.splitDialogue));" : "")
+                    \(parent.userConfig.paragraphMode ? "window.hoshiParagraph.layoutParagraphs(\(parent.userConfig.maxSentencesPerPage), \(parent.userConfig.splitDialogue));" : columnScript)
                     window.hoshiReader.fragmentBlocks();
                     window.hoshiReader.buildNodeOffsets();
                     \(setupScript)
@@ -920,6 +1077,10 @@ struct ReaderWebView: UIViewRepresentable {
                 stopMeasuringPages()
                 return
             }
+            if parent.isSnapshotter {
+                parent.pageCurl?.snapshotterTerminated(self)
+                return
+            }
             guard let currentURL, let appDirectory = try? BookStorage.getAppDirectory() else { return }
             
             pendingFragment = nil
@@ -932,7 +1093,7 @@ struct ReaderWebView: UIViewRepresentable {
             webView.loadFileURL(currentURL, allowingReadAccessTo: appDirectory)
         }
         
-        func navigate(_ direction: NavigationDirection) {
+        func navigate(_ direction: NavigationDirection, completion: (() -> Void)? = nil) {
             guard let webView = webView else { return }
             
             clearSelection()
@@ -950,13 +1111,27 @@ struct ReaderWebView: UIViewRepresentable {
                 if let res = result as? String, res == "scrolled" {
                     self.saveBookmark()
                     self.updatePageCues(play: direction == .forward)
+                    if let completion {
+                        self.afterPaint(completion)
+                    }
                 } else {
                     let spineChanged = direction == .forward ? self.parent.onNextSpine() : self.parent.onPreviousSpine()
                     if spineChanged {
                         webView.alpha = 0
                         self.pendingPagePlayback = direction == .forward
+                        if let completion {
+                            completion()
+                        } else {
+                            self.parent.pageCurl?.cover(forward: direction == .forward)
+                        }
                     }
                 }
+            }
+        }
+        
+        private func afterPaint(_ completion: @escaping () -> Void) {
+            webView?.callAsyncJavaScript("await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))", in: nil, in: .page) { _ in
+                completion()
             }
         }
         
@@ -984,11 +1159,17 @@ struct ReaderWebView: UIViewRepresentable {
         }
         
         @objc func handleSwipeLeft(_ gesture: UISwipeGestureRecognizer) {
-            navigate(parent.userConfig.verticalWriting ? .backward : .forward)
+            swipe(parent.userConfig.verticalWriting ? .backward : .forward)
         }
         
         @objc func handleSwipeRight(_ gesture: UISwipeGestureRecognizer) {
-            navigate(parent.userConfig.verticalWriting ? .forward : .backward)
+            swipe(parent.userConfig.verticalWriting ? .forward : .backward)
+        }
+        
+        private func swipe(_ direction: NavigationDirection) {
+            if parent.pageCurl?.allowsInstantTurn(forward: direction == .forward) != false {
+                navigate(direction)
+            }
         }
         
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
@@ -996,7 +1177,7 @@ struct ReaderWebView: UIViewRepresentable {
                 return
             }
             
-            if (webView as? HoshiWKWebView)?.hasSelection == true {
+            if (webView as? HoshiWKWebView)?.hasSelection == true || parent.pageCurl?.isActive == true {
                 return
             }
             

@@ -94,9 +94,6 @@ class GoogleDriveAuth: NSObject {
         
         let code = try await getAuthorizationCode(from: authURL, callbackScheme: scheme)
         let tokens = try await exchangeCode(code: code, clientId: clientId, redirectUri: redirectUri)
-        if provider == .gdrive {
-            try GoogleDriveSyncManager.shared.resetConnection()
-        }
         TokenStorage.clear()
         TokenStorage.save(tokens.accessToken, for: "accessToken")
         
@@ -137,7 +134,9 @@ class GoogleDriveAuth: NSObject {
         try Task.checkCancellation()
         
         guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            TokenStorage.clear()
+            if [400, 401].contains((response as? HTTPURLResponse)?.statusCode) {
+                TokenStorage.clear()
+            }
             throw GoogleDriveAuthError.tokenRefreshFailed
         }
         

@@ -21,7 +21,7 @@ struct AnkiConnectView: View {
                 }
                 .onChange(of: ankiManager.useAnkiConnect) { _, _ in ankiManager.save() }
             } footer: {
-                Text("This will replace AnkiMobile callbacks with AnkiConnect requests.", tableName: "Dictionaries")
+                Text("Replaces AnkiMobile callbacks with AnkiConnect requests. This requires running AnkiConnect on a separate device and is not needed if you want to mine cards to AnkiMobile.", tableName: "Dictionaries")
             }
             if ankiManager.useAnkiConnect {
                 Section {
@@ -29,9 +29,13 @@ struct AnkiConnectView: View {
                         TextField(text: Binding(
                             get: { ankiManager.ankiConnectConfig?.url ?? "" },
                             set: { ankiManager.ankiConnectConfig?.url = $0 }
-                        ), prompt: Text("Address", tableName: "Dictionaries")) {
-                            Text("Address", tableName: "Dictionaries")
+                        ), prompt: Text("Server URL", tableName: "Dictionaries")) {
+                            Text("Server URL", tableName: "Dictionaries")
                         }
+                        .keyboardType(.URL)
+                        .textContentType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                         .onSubmit { ankiManager.save() }
                     }
                     SecureField(text: Binding(
@@ -46,11 +50,22 @@ struct AnkiConnectView: View {
                     } label: {
                         Text("Connect", tableName: "Dictionaries")
                     }
+                    if ankiManager.isLocalNetworkDenied {
+                        Button {
+                            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+                        } label: {
+                            Text("Open Settings", tableName: "Dictionaries")
+                        }
+                    }
                 } header: {
                     Text("Connection", tableName: "Dictionaries")
                 } footer: {
-                    if ankiManager.useAnkiConnect {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Status: \(connectionStatus)", tableName: "Dictionaries")
+                        if let error = ankiManager.ankiConnectError {
+                            Text(verbatim: error)
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
 
@@ -96,30 +111,6 @@ struct AnkiConnectView: View {
 
             if ankiManager.useAnkiConnect && ankiManager.isConnected {
                 Section {
-                    Picker(selection: Binding(
-                        get: { ankiManager.ankiConnectConfig?.duplicateScope ?? .collection },
-                        set: { value in
-                            ankiManager.ankiConnectConfig?.duplicateScope = value
-                            ankiManager.save()
-                        }
-                    )) {
-                        Text("Collection", tableName: "Dictionaries").tag(DuplicateScope.collection)
-                        Text("Deck", tableName: "Dictionaries").tag(DuplicateScope.deck)
-                        Text("Deck Root", tableName: "Dictionaries").tag(DuplicateScope.deckroot)
-                    } label: {
-                        Text("Duplicate Scope", tableName: "Dictionaries")
-                    }
-                    
-                    Toggle(isOn: Binding(
-                        get: { ankiManager.ankiConnectConfig?.checkAllModels ?? false },
-                        set: { value in
-                            ankiManager.ankiConnectConfig?.checkAllModels = value
-                            ankiManager.save()
-                        }
-                    )) {
-                        Text("Check All Models", tableName: "Dictionaries")
-                    }
-                    
                     Toggle(isOn: Binding(
                         get: { ankiManager.ankiConnectConfig?.forceSync ?? false },
                         set: { value in
@@ -127,7 +118,7 @@ struct AnkiConnectView: View {
                             ankiManager.save()
                         }
                     )) {
-                        Text("Force Sync on adding card", tableName: "Dictionaries")
+                        Text("Force Sync on Adding Card", tableName: "Dictionaries")
                     }
                 } header: {
                     Text("Settings", tableName: "Dictionaries")

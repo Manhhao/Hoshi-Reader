@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "{popup-selection-text} Fallback" : {
+      "comment" : "Context: Settings > Anki > Advanced. Fallback field value used when no text is selected in the popup while mining. Keep the {popup-selection-text} placeholder unchanged.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{popup-selection-text} 默认值"
+          }
+        }
+      }
+    },
     "{selected-glossary} Fallback" : {
       "comment" : "Context: Settings > Anki > Advanced. Fallback field value used when no dictionary glossary is selected for mining. Keep the {selected-glossary} placeholder unchanged.",
       "localizations" : {
@@ -12,6 +23,12 @@
         }
       }
     },
+    "%lld media files haven't been uploaded yet and will be discarded." : {
+
+    },
+    "Account" : {
+
+    },
     "Add Format" : {
       "comment" : "Context: Settings > Anki. Each card format stores its own icon, deck, note type, field mappings, and tags for mining.",
       "localizations" : {
@@ -19,17 +36,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加预设"
-          }
-        }
-      }
-    },
-    "Address" : {
-      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地址"
           }
         }
       }
@@ -45,13 +51,24 @@
         }
       }
     },
-    "Allow Duplicates" : {
+    "Allow Adding Duplicates" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许重复"
+            "value" : "允许添加重复卡片"
+          }
+        }
+      }
+    },
+    "Allow Hoshi Reader to access the local network in Settings." : {
+      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请在“设置”中允许 Hoshi Reader 访问本地网络。"
           }
         }
       }
@@ -83,6 +100,7 @@
     },
     "AnkiConnect Status: %@" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -144,6 +162,9 @@
           }
         }
       }
+    },
+    "Backup" : {
+
     },
     "Behaviour" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -544,6 +565,17 @@
         }
       }
     },
+    "Duplicates" : {
+      "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "查重"
+          }
+        }
+      }
+    },
     "Embed Dictionary Media" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
       "localizations" : {
@@ -621,6 +653,17 @@
         }
       }
     },
+    "Fetch decks and models from AnkiMobile" : {
+      "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 AnkiMobile 导入牌组和笔记类型"
+          }
+        }
+      }
+    },
     "Fetch from Anki?" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
       "localizations" : {
@@ -643,7 +686,7 @@
         }
       }
     },
-    "Force Sync on adding card" : {
+    "Force Sync on Adding Card" : {
       "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
       "localizations" : {
         "zh-Hans" : {
@@ -720,8 +763,12 @@
         }
       }
     },
+    "Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries." : {
+
+    },
     "Import Anki Backup (Stored Words: %@)" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -731,8 +778,15 @@
         }
       }
     },
+    "Import Backup" : {
+
+    },
+    "Importing a .colpkg backup from Anki will allow Hoshi Reader to check for duplicates without a sync server. It's recommended to do this periodically to reduce drift." : {
+
+    },
     "Importing a .colpkg/.apkg backup from Anki will allow Hoshi Reader to check for duplicates immediately. It's recommended to do this periodically to reduce drift." : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -752,6 +806,9 @@
           }
         }
       }
+    },
+    "Invalid username or password." : {
+
     },
     "Kanji" : {
       "comment" : "Context: Settings > Dictionaries. Dictionary type picker alongside term, frequency, and pitch dictionaries.",
@@ -775,6 +832,21 @@
         }
       }
     },
+    "Last Updated" : {
+
+    },
+    "Log In" : {
+
+    },
+    "Log Out" : {
+
+    },
+    "Log Out?" : {
+
+    },
+    "Login expired. Log in again." : {
+
+    },
     "Lookup" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
       "localizations" : {
@@ -796,6 +868,12 @@
           }
         }
       }
+    },
+    "Media" : {
+
+    },
+    "Minimum Width" : {
+
     },
     "Mode" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -888,6 +966,9 @@
         }
       }
     },
+    "Notes" : {
+
+    },
     "Offline Queue" : {
 
     },
@@ -902,6 +983,20 @@
         }
       }
     },
+    "Open Settings" : {
+      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "打开设置"
+          }
+        }
+      }
+    },
+    "Password" : {
+
+    },
     "Pitch" : {
       "comment" : "Context: Settings > Dictionaries main screen. Surrounding UI includes recommended dictionary download/update alerts, a dictionary type segmented picker, and the installed dictionary list.",
       "localizations" : {
@@ -909,6 +1004,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音调"
+          }
+        }
+      }
+    },
+    "Replaces AnkiMobile callbacks with AnkiConnect requests. This requires running AnkiConnect on a separate device and is not needed if you want to mine cards to AnkiMobile." : {
+      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制卡模式将由 AnkiMobile 替换为 AnkiConnect。此功能需要在另一台设备上运行 AnkiConnect，如果你使用 AnkiMobile 制卡则无需开启。"
           }
         }
       }
@@ -959,6 +1065,19 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查词原文"
+          }
+        }
+      }
+    },
+    "Server" : {
+
+    },
+    "Server URL" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "服务器地址"
           }
         }
       }
@@ -1034,6 +1153,9 @@
           }
         }
       }
+    },
+    "Sync Server" : {
+
     },
     "Tags" : {
       "comment" : "Context: Settings > Anki. Surrounding UI configures Anki deck/model selection, backup import, duplicate handling, field mappings, tags, and fetch confirmation alerts.",
@@ -1112,16 +1234,8 @@
         }
       }
     },
-    "This will replace AnkiMobile callbacks with AnkiConnect requests." : {
-      "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "制卡模式将由 AnkiMobile 替换为 AnkiConnect。"
-          }
-        }
-      }
+    "Total" : {
+
     },
     "Two-Column Layout" : {
       "comment" : "Context: Settings > Dictionaries > Settings. Toggle arranging dictionary glossaries in two columns.",
@@ -1178,6 +1292,9 @@
         }
       }
     },
+    "Update Now" : {
+
+    },
     "Updates" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",
       "localizations" : {
@@ -1189,6 +1306,12 @@
         }
       }
     },
+    "Upload Media" : {
+
+    },
+    "Upload Now" : {
+
+    },
     "Use AnkiConnect" : {
       "comment" : "Context: Settings > AnkiConnect. Surrounding UI configures server address, connection status, duplicate scope, model checks, and forced sync behavior.",
       "localizations" : {
@@ -1199,6 +1322,12 @@
           }
         }
       }
+    },
+    "Username" : {
+
+    },
+    "Waiting to Upload" : {
+
     },
     "Weekly" : {
       "comment" : "Context: Settings > Dictionaries update section. Surrounding UI configures automatic dictionary updates, update interval, last update timestamp, and manual update action.",

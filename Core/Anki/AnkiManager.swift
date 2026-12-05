@@ -7,10 +7,7 @@
 //
 
 import Foundation
-import SQLite3
-import libzstd
 import UIKit
-import ZIPFoundation
 
 @Observable
 @MainActor
@@ -26,18 +23,20 @@ class AnkiManager {
     var disableShowNotes: Bool = false
     var compactGlossaries: Bool = false
     var embedMedia: Bool = false
+    var uploadMedia: Bool = true
+    var syncEndpoint: String = ""
+    var syncUsername: String = ""
     
     var selectedGlossaryFallback: String = ""
+    var popupSelectionTextFallback: String = ""
     var showAllHandlebars: Bool = false
     
     var errorMessage: String?
     
-    var savedWords: Set<String> = []
-    
     var queueOffline: Bool {
         useAnkiConnect && ankiConnectConfig?.queueOffline == true
     }
-
+    
     var isConnected: Bool {
         if useAnkiConnect {
             isAnkiConnectReachable
@@ -53,6 +52,18 @@ class AnkiManager {
     
     var needsSasayakiAudio: Bool {
         cardFormats.contains { $0.fieldMappings.values.contains(Handlebars.sasayakiAudio.rawValue) }
+    }
+    
+    var uploadsMedia: Bool {
+        !useAnkiConnect && uploadMedia && AnkiSyncManager.shared.account != nil
+    }
+    
+    private var duplicateScope: DuplicateScope {
+        ankiConnectConfig?.duplicateScope ?? .collection
+    }
+    
+    private var checkAllModels: Bool {
+        ankiConnectConfig?.checkAllModels ?? false
     }
     
     var validFormatFlags: [Bool] {
@@ -75,6 +86,8 @@ class AnkiManager {
             }
         }
     }
+    var ankiConnectError: String?
+    var isLocalNetworkDenied = false
     
     static let wordAddedNotification = Notification.Name("hoshiWordAdded")
     static let ankiConnectNotification = Notification.Name("hoshiAnkiConnect")
@@ -89,13 +102,11 @@ class AnkiManager {
     private static let searchCallback = "anki://x-callback-url/search"
     
     private static let ankiConfig = "anki_config.json"
-    private static let ankiWords = "anki_words.json"
     
     private static let handlebarRegex = /\{.*?\}/
     
     private init() {
         load()
-        loadWords()
         if ankiConnectConfig?.url != nil {
             Task { await pingAnkiConnect() }
         }
@@ -116,6 +127,8 @@ class AnkiManager {
         do {
             _ = try await ankiConnectRequest(action: "version")
             isAnkiConnectReachable = true
+            ankiConnectError = nil
+            isLocalNetworkDenied = false
             save()
             let sent = await AnkiQueue.shared.flush { actions in
                 var params = actions
@@ -141,6 +154,10 @@ class AnkiManager {
             }
         } catch {
             isAnkiConnectReachable = false
+            isLocalNetworkDenied = (error as NSError).description.contains("Local network prohibited")
+            ankiConnectError = isLocalNetworkDenied
+                ? String(localized: "Allow Hoshi Reader to access the local network in Settings.", table: "Dictionaries")
+                : error.localizedDescription
         }
     }
     
@@ -224,30 +241,40 @@ class AnkiManager {
             URLQueryItem(name: "type", value: noteType)
         ]
         
-        var dictionaryMedia: [String: String] = [:]
-        if embedMedia {
-            if let json = content["dictionaryMedia"] {
-                let dictMedia = (try? JSONDecoder().decode([DictionaryMedia].self, from: Data(json.utf8))) ?? []
-                for media in dictMedia {
-                    let mediaData = LookupEngine.shared.getMediaFile(dictName: media.dictionary, mediaPath: media.path)
-                    let mimeType = mimeType(for: media.path)
-                    dictionaryMedia[media.filename] = "data:\(mimeType);base64,\(mediaData.base64EncodedString())"
+        let uploadedMedia = uploadsMedia ? await queueMedia(format: format, context: context, content: content) : [:]
+        
+        var values: [String: String] = [:]
+        for (field, fieldContent) in format.fieldMappings {
+            let value = fieldContent.replacing(Self.handlebarRegex) { match in
+                let handlebar = String(match.0)
+                if let filename = uploadedMedia[handlebar] {
+                    return handlebar == Handlebars.bookCover.rawValue ? "<img src=\"\(filename)\">" : "[sound:\(filename)]"
                 }
+                return handlebarToValue(handlebar: handlebar, context: context, content: content, singleGlossaries: singleGlossaries)
+            }
+            if !value.isEmpty {
+                values[field] = value
             }
         }
         
-        for (field, fieldContent) in format.fieldMappings {
-            var value = fieldContent.replacing(Self.handlebarRegex) { match in
-                return handlebarToValue(handlebar: String(match.0), context: context, content: content, singleGlossaries: singleGlossaries)
-            }
-            if !value.isEmpty {
-                if embedMedia {
-                    for (filename, data) in dictionaryMedia {
-                        value = value.replacingOccurrences(of: filename, with: data)
-                    }
+        var queuedMedia = Array(uploadedMedia.values)
+        if embedMedia || uploadsMedia, let json = content["dictionaryMedia"] {
+            let dictMedia = (try? JSONDecoder().decode([DictionaryMedia].self, from: Data(json.utf8))) ?? []
+            for media in dictMedia where values.values.contains(where: { $0.contains(media.filename) }) {
+                let mediaData = LookupEngine.shared.getMediaFile(dictName: media.dictionary, mediaPath: media.path)
+                let replacement: String
+                if uploadsMedia, let filename = AnkiSyncManager.shared.queueMedia(mediaData, kind: "dict", ext: URL(fileURLWithPath: media.path).pathExtension, fallback: "png") {
+                    replacement = filename
+                    queuedMedia.append(filename)
+                } else {
+                    replacement = "data:\(mimeType(for: media.path));base64,\(mediaData.base64EncodedString())"
                 }
-                queryItems.append(URLQueryItem(name: "fld" + field, value: value))
+                values = values.mapValues { $0.replacingOccurrences(of: media.filename, with: replacement) }
             }
+        }
+        
+        for (field, value) in values {
+            queryItems.append(URLQueryItem(name: "fld" + field, value: value))
         }
         
         let tags = resolveTags(format: format, context: context, content: content, singleGlossaries: singleGlossaries)
@@ -262,8 +289,13 @@ class AnkiManager {
         let word = firstFieldWord(format: format) {
             handlebarToValue(handlebar: $0, context: context, content: content, singleGlossaries: singleGlossaries)
         } ?? ""
-        let successURL = Self.successCallback + "?expression=" + (word.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? word)
-        queryItems.append(URLQueryItem(name: "x-success", value: successURL))
+        var successComponents = URLComponents(string: Self.successCallback)
+        successComponents?.queryItems = [
+            URLQueryItem(name: "expression", value: word),
+            URLQueryItem(name: "deck", value: deck),
+            URLQueryItem(name: "type", value: noteType)
+        ]
+        queryItems.append(URLQueryItem(name: "x-success", value: successComponents?.string))
         
         urlComponents?.queryItems = queryItems
         
@@ -271,7 +303,33 @@ class AnkiManager {
             await UIApplication.shared.open(url)
         }
         
+        if !queuedMedia.isEmpty {
+            Task { await AnkiSyncManager.shared.flushMedia(first: queuedMedia) }
+        }
+        
         return false
+    }
+    
+    private func queueMedia(format: AnkiCardFormat, context: MiningContext, content: [String: String]) async -> [String: String] {
+        let sync = AnkiSyncManager.shared
+        let mappings = format.fieldMappings.values
+        var media: [String: String] = [:]
+        if mappings.contains(where: { $0.contains(Handlebars.bookCover.rawValue) }),
+           let coverURL = context.coverURL,
+           let coverData = try? Data(contentsOf: coverURL) {
+            media[Handlebars.bookCover.rawValue] = sync.queueMedia(coverData, kind: "cover", ext: coverURL.pathExtension, fallback: "jpg")
+        }
+        if mappings.contains(where: { $0.contains(Handlebars.sasayakiAudio.rawValue) }),
+           let audioData = context.sasayakiAudioData {
+            media[Handlebars.sasayakiAudio.rawValue] = sync.queueMedia(audioData, kind: "sasayaki", ext: "mp3", fallback: "mp3")
+        }
+        if mappings.contains(where: { $0.contains(Handlebars.audio.rawValue) }),
+           let audio = content["audio"], audio.hasPrefix("http://localhost:\(LocalFileServer.port)/localaudio/"),
+           let audioURL = URL(string: audio),
+           let audioData = try? await URLSession.shared.data(from: audioURL).0 {
+            media[Handlebars.audio.rawValue] = sync.queueMedia(audioData, kind: "audio", ext: audioURL.pathExtension, fallback: "mp3")
+        }
+        return media
     }
     
     private func addNoteAnkiConnect(content: [String: String], context: MiningContext, deck: String, noteType: String, format: AnkiCardFormat) async -> Bool {
@@ -387,9 +445,7 @@ class AnkiManager {
         do {
             if skipRequests { throw URLError(.cannotConnectToHost) }
             _ = try await ankiConnectRequest(action: "addNote", params: ["note": note])
-            addWord(firstFieldWord(format: format) {
-                handlebarToValue(handlebar: $0, context: context, content: content, singleGlossaries: singleGlossaries)
-            } ?? "")
+            NotificationCenter.default.post(name: Self.wordAddedNotification, object: nil)
             LocalFileServer.shared.clearMedia()
             
             if ankiConnectConfig?.forceSync == true {
@@ -411,7 +467,7 @@ class AnkiManager {
 
             if let actions = try? JSONSerialization.data(withJSONObject: quededNote) {
                 AnkiQueue.shared.enqueue(item: QueuedAnkiNote(id: UUID(), word: qWord, createdAt: Date.now, actions: actions, attempts: 0))
-                addWord(qWord)
+                NotificationCenter.default.post(name: Self.wordAddedNotification, object: nil)
                 LocalFileServer.shared.clearMedia()
                 isAnkiConnectReachable = false
             } else {
@@ -441,11 +497,18 @@ class AnkiManager {
             }
         }
         
-        var results = words.map { word in
-            word.map { savedWords.contains($0) } ?? false
+        guard useAnkiConnect else {
+            Task { await AnkiSyncManager.shared.update() }
+            return zip(cardFormats, words).map { format, word in
+                guard let word, let deck = format.selectedDeck, let noteType = format.selectedNoteType else {
+                    return false
+                }
+                return AnkiSyncManager.shared.isDuplicate(word: word, noteType: noteType, deck: deck, scope: duplicateScope, checkAllModels: checkAllModels)
+            }
         }
         
-        guard useAnkiConnect, isAnkiConnectReachable else {
+        var results = Array(repeating: false, count: words.count)
+        guard isAnkiConnectReachable else {
             return results
         }
         
@@ -483,9 +546,6 @@ class AnkiManager {
                         continue
                     }
                     results[index] = !canAdd
-                    if !canAdd, let word = words[index] {
-                        savedWords.insert(word)
-                    }
                 }
             }
         } catch {}
@@ -526,9 +586,10 @@ class AnkiManager {
             }
             _ = try? await ankiConnectRequest(action: "guiBrowse", params: ["query": search.joined(separator: " ")])
         } else {
+            let ids = AnkiSyncManager.shared.duplicates(word: word, noteType: noteTypeName, deck: deck, scope: duplicateScope, checkAllModels: checkAllModels)
             var urlComponents = URLComponents(string: Self.searchCallback)
             urlComponents?.queryItems = [
-                URLQueryItem(name: "query", value: "\(firstField):\"\(escapedWord)\"")
+                URLQueryItem(name: "query", value: ids.isEmpty ? "\(firstField):\"\(escapedWord)\"" : "nid:" + ids.map(String.init).joined(separator: ","))
             ]
             
             if let url = urlComponents?.url {
@@ -569,7 +630,11 @@ class AnkiManager {
             useAnkiConnect: useAnkiConnect,
             ankiConnectConfig: ankiConnectConfig,
             selectedGlossaryFallback: selectedGlossaryFallback,
-            showAllHandlebars: showAllHandlebars
+            popupSelectionTextFallback: popupSelectionTextFallback,
+            showAllHandlebars: showAllHandlebars,
+            uploadMedia: uploadMedia,
+            syncEndpoint: syncEndpoint,
+            syncUsername: syncUsername
         )
         
         guard let directory = try? BookStorage.getAppDirectory() else {
@@ -679,15 +744,16 @@ class AnkiManager {
         return ""
     }
     
-    private static let selectedGlossaryFallbackHandlebars: Set<String> = [
+    private static let fallbackHandlebars: Set<String> = [
         Handlebars.selectedGlossary.rawValue,
         Handlebars.selectedGlossaryBrief.rawValue,
         Handlebars.selectedGlossaryNoDictionary.rawValue,
+        Handlebars.popupSelectionText.rawValue,
     ]
     
-    private func resolveSelectedGlossaryFallback(context: MiningContext, content: [String: String], singleGlossaries: [String: String]) -> String {
-        guard !Self.selectedGlossaryFallbackHandlebars.contains(selectedGlossaryFallback) else { return "" }
-        return handlebarToValue(handlebar: selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
+    private func resolveFallback(_ fallback: String, context: MiningContext, content: [String: String], singleGlossaries: [String: String]) -> String {
+        guard !Self.fallbackHandlebars.contains(fallback) else { return "" }
+        return handlebarToValue(handlebar: fallback, context: context, content: content, singleGlossaries: singleGlossaries)
     }
     
     private func resolveTags(format: AnkiCardFormat, context: MiningContext, content: [String: String], singleGlossaries: [String: String]) -> String {
@@ -716,6 +782,8 @@ class AnkiManager {
                 return content["expression"] ?? ""
             case .reading:
                 return content["reading"] ?? ""
+            case .furigana:
+                return content["furigana"] ?? ""
             case .furiganaPlain:
                 return content["furiganaPlain"] ?? ""
             case .glossary:
@@ -731,12 +799,12 @@ class AnkiManager {
             case .glossaryFirstNoDictionary:
                 return Self.stripDictionaryName(firstGlossary(singleGlossaries: singleGlossaries))
             case .selectedGlossary:
-                return singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveSelectedGlossaryFallback(context: context, content: content, singleGlossaries: singleGlossaries)
+                return singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveFallback(selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
             case .selectedGlossaryBrief:
-                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveSelectedGlossaryFallback(context: context, content: content, singleGlossaries: singleGlossaries)
+                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveFallback(selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
                 return Self.stripGlossaryHeaders(selected)
             case .selectedGlossaryNoDictionary:
-                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveSelectedGlossaryFallback(context: context, content: content, singleGlossaries: singleGlossaries)
+                let selected = singleGlossaries[content["selectedDictionary"] ?? ""] ?? resolveFallback(selectedGlossaryFallback, context: context, content: content, singleGlossaries: singleGlossaries)
                 return Self.stripDictionaryName(selected)
             case .monolingualDefinition:
                 return firstGlossary(ofCategory: .monolingual, singleGlossaries: singleGlossaries)
@@ -792,7 +860,8 @@ class AnkiManager {
             case .documentTitle:
                 return context.documentTitle ?? ""
             case .popupSelectionText:
-                return content["popupSelectionText"] ?? ""
+                let selection = content["popupSelectionText"] ?? ""
+                return selection.isEmpty ? resolveFallback(popupSelectionTextFallback, context: context, content: content, singleGlossaries: singleGlossaries) : selection
             case .bookCover:
                 var coverPath: String?
                 if let coverURL = context.coverURL {
@@ -832,10 +901,14 @@ class AnkiManager {
         useAnkiConnect = config.useAnkiConnect ?? false
         ankiConnectConfig = config.ankiConnectConfig ?? AnkiConnectConfig(url: nil, timeout: 10, duplicateScope: .collection, forceSync: false)
         selectedGlossaryFallback = config.selectedGlossaryFallback ?? ""
+        popupSelectionTextFallback = config.popupSelectionTextFallback ?? ""
         showAllHandlebars = config.showAllHandlebars ?? false
+        uploadMedia = config.uploadMedia ?? true
+        syncEndpoint = config.syncEndpoint ?? ""
+        syncUsername = config.syncUsername ?? ""
         
         cardFormats = config.cardFormats ?? []
-        if cardFormats.isEmpty, let legacy = try? JSONDecoder().decode(LegacyAnkiFields.self, from: data) {
+        if config.cardFormats == nil, let legacy = try? JSONDecoder().decode(LegacyAnkiFields.self, from: data) {
             cardFormats = [AnkiCardFormat(
                 id: UUID(),
                 name: "Default",
@@ -848,43 +921,8 @@ class AnkiManager {
         }
     }
     
-    func importAnkiBackup(from url: URL) throws {
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer {
-            if accessing {
-                url.stopAccessingSecurityScopedResource()
-            }
-        }
-        
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tempDir) }
-        
-        try FileManager.default.unzipItem(at: url, to: tempDir)
-        
-        let collection = try Data(contentsOf: tempDir.appendingPathComponent("collection.anki21b"))
-        let sqliteData = try Self.decompressZstd(collection)
-        
-        let dbFile = tempDir.appendingPathComponent("collection.db")
-        try sqliteData.write(to: dbFile)
-        
-        savedWords = try Self.extractExpressionField(from: dbFile)
-        try Self.saveWords(savedWords)
-    }
-    
-    private func loadWords() {
-        guard let url = try? BookStorage.getAppDirectory().appendingPathComponent(AnkiManager.ankiWords),
-              let data = try? Data(contentsOf: url),
-              let words = try? JSONDecoder().decode(Set<String>.self, from: data) else {
-            return
-        }
-        savedWords = words
-    }
-    
-    func addWord(_ word: String) {
-        savedWords.insert(word)
-        try? Self.saveWords(savedWords)
+    func noteAdded(word: String, deck: String, noteType: String) {
+        AnkiSyncManager.shared.noteAdded(word: word, noteType: noteType, deck: deck)
         NotificationCenter.default.post(name: Self.wordAddedNotification, object: nil)
     }
     
@@ -910,62 +948,11 @@ class AnkiManager {
     }
     
     private static func clozeParts(sentence: String, matched: String, offset: Int?) -> (prefix: String, body: String, suffix: String) {
-        let range = offset.flatMap { Range(NSRange(location: $0, length: matched.utf16.count), in: sentence) } ?? sentence.range(of: matched)
+        let range = offset
+            .flatMap { Range(NSRange(location: $0, length: matched.utf16.count), in: sentence) }
+            .flatMap { sentence[$0] == matched ? $0 : nil } ?? sentence.range(of: matched)
         guard let range else { return (sentence, "", "") }
         return (String(sentence[..<range.lowerBound]), String(sentence[range]), String(sentence[range.upperBound...]))
-    }
-    
-    private static func saveWords(_ words: Set<String>) throws {
-        let file = try BookStorage.getAppDirectory().appendingPathComponent(ankiWords)
-        try JSONEncoder().encode(words).write(to: file)
-    }
-    
-    private static func decompressZstd(_ data: Data) throws -> Data {
-        let dctx = ZSTD_createDCtx()!
-        defer { ZSTD_freeDCtx(dctx) }
-        
-        var result = Data()
-        let blockSize = ZSTD_DStreamOutSize()
-        
-        try data.withUnsafeBytes { src in
-            var input = ZSTD_inBuffer(src: src.baseAddress, size: src.count, pos: 0)
-            let dst = UnsafeMutablePointer<UInt8>.allocate(capacity: blockSize)
-            defer { dst.deallocate() }
-            
-            while input.pos < input.size {
-                var outBuf = ZSTD_outBuffer(dst: dst, size: blockSize, pos: 0)
-                let ret = ZSTD_decompressStream(dctx, &outBuf, &input)
-                guard ZSTD_isError(ret) == 0 else {
-                    throw ColpkgError.zstd
-                }
-                result.append(dst, count: outBuf.pos)
-            }
-        }
-        return result
-    }
-    
-    private static func extractExpressionField(from url: URL) throws -> Set<String> {
-        var db: OpaquePointer?
-        sqlite3_open_v2(url.path(percentEncoded: false), &db, SQLITE_OPEN_READWRITE, nil)
-        sqlite3_exec(db, "PRAGMA journal_mode=OFF", nil, nil, nil)
-        defer { sqlite3_close(db) }
-        
-        var stmt: OpaquePointer?
-        sqlite3_prepare_v2(db, "SELECT flds FROM notes", -1, &stmt, nil)
-        defer { sqlite3_finalize(stmt) }
-        
-        var words = Set<String>()
-        while sqlite3_step(stmt) == SQLITE_ROW {
-            guard let row = sqlite3_column_text(stmt, 0) else {
-                continue
-            }
-            let word = String(cString: row).prefix(while: { $0 != "\u{1f}" })
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            if !word.isEmpty {
-                words.insert(word)
-            }
-        }
-        return words
     }
     
     private func ankiConnectRequest(action: String, params: [String: Any]? = nil) async throws -> Any? {
@@ -1019,16 +1006,6 @@ class AnkiManager {
             switch self {
             case .invalidUrl: String(localized: "Invalid URL specified")
             case .ankiconnectError(let error): error
-            }
-        }
-    }
-    
-    enum ColpkgError: LocalizedError {
-        case zstd
-        
-        var errorDescription: String? {
-            switch self {
-            case .zstd: String(localized: "Failed to decompress database")
             }
         }
     }

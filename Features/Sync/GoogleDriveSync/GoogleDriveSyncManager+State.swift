@@ -139,6 +139,9 @@ extension GoogleDriveSyncManager {
                 throw AttachPending()
             }
         }
+        if cache.root.isEmpty {
+            try store.removeDeletionRecords()
+        }
         cache.root = layout.root
         cache.stateFolder = layout.state
         cache.bookFolder = layout.books
@@ -281,14 +284,14 @@ extension GoogleDriveSyncManager {
     private func syncShelves() async throws {
         let files = try await drive.children(parent: cache.stateFolder, name: ".shelves.json")
         let remote = try await readState(files, merge: SyncShelves.merge)
-        let local = SyncShelves(shelves: BookStorage.loadShelfList())
+        let local = SyncShelves.local
         let merged = remote.map { SyncShelves.merge($0, local) } ?? local
-        try store.applyShelves(merged.shelves)
+        try store.applyShelves(merged)
         if (merged != remote && !merged.shelves.isEmpty) || files.count > 1 {
             try await writeState(merged, name: ".shelves.json", files: files)
         }
         
-        store.state.shelvesPending = BookStorage.loadShelfList() != merged.shelves
+        store.state.shelvesPending = SyncShelves.local != merged
         try store.save()
     }
 }

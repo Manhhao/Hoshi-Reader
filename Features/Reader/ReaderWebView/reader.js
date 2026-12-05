@@ -18,6 +18,10 @@ window.hoshiReader = {
         return window.getComputedStyle(document.body).writingMode === "vertical-rl";
     },
     
+    pageOffset(rect, vertical) {
+        return vertical ? this.pageWidth - rect.right : rect.left;
+    },
+    
     isFurigana(node) {
         const el = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
         return !!el?.closest('rt, rp');
@@ -73,7 +77,7 @@ window.hoshiReader = {
     
     splitPoints(paragraph, pageSize, currentScroll, vertical) {
         const rect = paragraph.getBoundingClientRect();
-        const start = (vertical ? this.pageWidth - rect.right : rect.left) + currentScroll;
+        const start = this.pageOffset(rect, vertical) + currentScroll;
         const first = Math.floor(start / pageSize);
         const last = Math.floor((start + rect.width - 1) / pageSize);
         const points = [];
@@ -124,7 +128,7 @@ window.hoshiReader = {
             
             if (hit > 0) {
                 const rect = this.positionRects(range, positions[hit], vertical)[0];
-                if ((vertical ? this.pageWidth - rect.right : rect.left) + currentScroll >= limit) {
+                if (this.pageOffset(rect, vertical) + currentScroll >= limit) {
                     points.push(positions[hit]);
                 }
             }
@@ -216,7 +220,7 @@ window.hoshiReader = {
                 var range = document.createRange();
                 range.selectNodeContents(node);
                 var rect = this.getRect(range);
-                if ((vertical ? this.pageWidth - rect.right : rect.left) < 0) {
+                if (this.pageOffset(rect, vertical) < 0) {
                     exploredChars += nodeLen;
                 }
             }
@@ -273,13 +277,14 @@ window.hoshiReader = {
     },
     
     notifyPageChanged() {
-        const page = Math.round(Math.abs(document.body.scrollLeft) / this.pageWidth);
+        const page = Math.round(Math.abs(document.body.scrollLeft) / this.pageWidth) * this.pages;
         window.webkit?.messageHandlers?.pageChanged?.postMessage(page);
     },
     
     calculatePageStarts() {
         const { vertical, pageSize, maxScroll } = this.getScrollContext();
-        const pageCount = Math.floor(maxScroll / pageSize) + 1;
+        const columnSize = pageSize / this.pages;
+        const pageCount = (Math.floor(maxScroll / pageSize) + 1) * this.pages;
         const starts = new Array(pageCount).fill(null);
         const walker = this.createWalker();
         const range = document.createRange();
@@ -298,8 +303,8 @@ window.hoshiReader = {
                 if (!rect.width || !rect.height) {
                     continue;
                 }
-                const position = vertical ? pageSize - rect.right : rect.left;
-                const page = Math.min(pageCount - 1, Math.max(0, Math.floor(position / pageSize)));
+                const position = this.pageOffset(rect, vertical);
+                const page = Math.min(pageCount - 1, Math.max(0, Math.floor(position / columnSize)));
                 if (starts[page] === null) {
                     let low = 0;
                     let high = node.textContent.length;
@@ -308,8 +313,8 @@ window.hoshiReader = {
                         range.setStart(node, mid);
                         range.setEnd(node, mid + 1);
                         const charRect = this.getRect(range);
-                        const charPosition = vertical ? pageSize - charRect.right : charRect.left;
-                        if (charPosition >= page * pageSize) {
+                        const charPosition = this.pageOffset(charRect, vertical);
+                        if (charPosition >= page * columnSize) {
                             high = mid;
                         } else {
                             low = mid + 1;
@@ -630,7 +635,7 @@ window.hoshiReader = {
             range.setStart(targetNode, 0);
             range.setEnd(targetNode, 1);
             var rect = this.getRect(range);
-            var anchor = (context.vertical ? this.pageWidth - rect.right : rect.left) + Math.abs(context.scrollEl.scrollLeft);
+            var anchor = this.pageOffset(rect, context.vertical) + Math.abs(context.scrollEl.scrollLeft);
             var targetScroll = this.alignToPage(context, anchor);
             
             this.setScrollOffset(context, targetScroll);
@@ -661,7 +666,7 @@ window.hoshiReader = {
         
         var rect = this.getRect(target);
         var currentScroll = Math.abs(context.scrollEl.scrollLeft);
-        var anchor = (context.vertical ? this.pageWidth - rect.right : rect.left) + currentScroll;
+        var anchor = this.pageOffset(rect, context.vertical) + currentScroll;
         var targetScroll = this.alignToPage(context, anchor);
         
         this.setScrollOffset(context, targetScroll);

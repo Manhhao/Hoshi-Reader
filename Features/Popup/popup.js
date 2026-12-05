@@ -227,6 +227,14 @@ function buildFuriganaEl(parent, expression, reading) {
     return segments.length === 1 && segments[0][1];
 }
 
+function constructFurigana(expression, reading) {
+    let result = '';
+    for (const [text, furigana] of segmentFurigana(expression, reading)) {
+        result += furigana ? `<ruby>${text}<rt>${furigana}</rt></ruby>` : text;
+    }
+    return result;
+}
+
 function constructFuriganaPlain(expression, reading) {
     let result = '';
     for (const [text, furigana] of segmentFurigana(expression, reading)) {
@@ -842,6 +850,7 @@ function getFrequencyHarmonicRank(frequencies) {
 
 async function mineEntry(expression, reading, frequencies, pitches, rules, matched, entryIndex, popupSelectionText, slotIndex) {
     const idx = entryIndex || 0;
+    const furigana = constructFurigana(expression, reading);
     const furiganaPlain = constructFuriganaPlain(expression, reading);
     currentDictionaryMedia = new Map();
     const glossary = constructGlossaryHtml(idx);
@@ -864,6 +873,7 @@ async function mineEntry(expression, reading, frequencies, pitches, rules, match
         expression,
         reading,
         matched,
+        furigana,
         furiganaPlain,
         frequenciesHtml,
         freqHarmonicRank,
@@ -967,9 +977,8 @@ function renderStructuredContent(parent, node, language = null, dictName = null,
             } else {
                 const i = node.href.indexOf('?');
                 const query = i < 0 ? null : new URLSearchParams(node.href.slice(i + 1)).get('query');
-                const count = query ? await webkit.messageHandlers.lookupRedirect.postMessage(query) : 0;
-                if (count > 0) {
-                    redirect(count);
+                if (query) {
+                    lookupRedirect(query);
                 }
             }
         };
@@ -1683,10 +1692,14 @@ function createGlossarySection(dictName, contents, isFirst, entryIdx) {
         longPressed = false;
         timer = setTimeout(toggleSelection, 400);
     });
-    const cancel = () => { clearTimeout(timer); };
-    summary.addEventListener('pointerup', cancel);
-    summary.addEventListener('pointercancel', cancel);
-    summary.addEventListener('click', (e) => { if (longPressed) e.preventDefault(); });
+    summary.addEventListener('pointerup', () => {
+        clearTimeout(timer);
+        if (!longPressed) {
+            details.open = !details.open;
+        }
+    });
+    summary.addEventListener('pointercancel', () => { clearTimeout(timer); });
+    summary.addEventListener('click', (e) => e.preventDefault());
     details.appendChild(summary);
     
     const dictWrapper = document.createElement('div');
@@ -1758,10 +1771,21 @@ function createGlossarySection(dictName, contents, isFirst, entryIdx) {
 const backStack = [];
 const forwardStack = [];
 
-function redirect(count, scrollTop = 0) {
+async function lookupRedirect(query, scrollTop = 0) {
+    let resume;
+    renderPause = new Promise(r => resume = r);
+    const { count, entries } = await webkit.messageHandlers.lookupRedirect.postMessage(query);
+    resume();
+    if (count) {
+        redirect(count, scrollTop, entries);
+    }
+    return entries[0];
+}
+
+function redirect(count, scrollTop = 0, entries) {
     backStack.push(snapshot());
     forwardStack.length = 0;
-    window.lookupEntries = undefined;
+    window.lookupEntries = entries;
     window.entryCount = count;
     audioUrls = {};
     audioLists = {};
@@ -1870,6 +1894,22 @@ function navigate(org, to) {
     to.push(snapshot());
     restore(org.pop());
 }
+
+window.resetPopup = function() {
+    backStack.length = 0;
+    forwardStack.length = 0;
+    window.lookupEntries = undefined;
+    audioUrls = {};
+    audioLists = {};
+    selectedDictionaries = {};
+    masonryObserver?.disconnect();
+    ['popup-two-column-layout', 'popup-compact-glossaries', 'popup-compact-pitch-accents', 'popup-custom-css', 'dictionary-search-style', 'search-text'].forEach(id => document.getElementById(id)?.remove());
+    document.getElementById('entries-container').innerHTML = '';
+    window.hoshiSelection.clearSelection();
+    closeOverlay();
+    document.scrollingElement.scrollTop = 0;
+};
+
 window.navigateBack = () => navigate(backStack, forwardStack);
 window.navigateForward = () => navigate(forwardStack, backStack);
 
@@ -1926,20 +1966,32 @@ window.addEventListener('resize', () => {
 
 document.addEventListener('toggle', () => requestAnimationFrame(reportButtonRects), true);
 
+let renderGeneration = 0;
+let renderPause = null;
+
 window.renderPopup = function() {
+    const generation = ++renderGeneration;
     const container = document.getElementById('entries-container');
     if (!window.entryCount) {
         return;
     }
     
     (async () => {
+        let frameStart = performance.now();
         for (let idx = 0; idx < window.entryCount; idx++) {
+            await renderPause;
+            if (generation !== renderGeneration) {
+                return;
+            }
             window.lookupEntries ??= [];
             if (!window.lookupEntries[idx]) {
                 const entries = await webkit.messageHandlers.getEntries.postMessage({
                     start: idx,
                     count: Math.min(4, window.entryCount - idx)
                 });
+                if (generation !== renderGeneration) {
+                    return;
+                }
                 entries.forEach((entry, offset) => {
                     window.lookupEntries[idx + offset] = entry;
                 });
@@ -1984,17 +2036,21 @@ window.renderPopup = function() {
             const dictNames = Object.keys(grouped);
             glossarySections.classList.toggle('single-section', dictNames.length === 1);
             for (let dictIdx = 0; dictIdx < dictNames.length; dictIdx++) {
+                await renderPause;
+                if (generation !== renderGeneration) {
+                    return;
+                }
                 glossarySections.appendChild(createGlossarySection(dictNames[dictIdx], grouped[dictNames[dictIdx]], dictIdx === 0, idx));
-                if (idx === 0) {
+                if (performance.now() - frameStart > 8) {
                     scheduleMasonry();
                     await new Promise(r => requestAnimationFrame(r));
+                    if (generation !== renderGeneration) {
+                        return;
+                    }
+                    frameStart = performance.now();
                 }
             }
             observeMasonry(glossarySections);
-            
-            if (idx > 0) {
-                await new Promise(r => requestAnimationFrame(r));
-            }
         }
         
         container.querySelectorAll('.glossary-content ruby').forEach(ruby => {

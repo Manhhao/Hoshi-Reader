@@ -15,57 +15,30 @@ struct StatisticsView: View {
     
     var body: some View {
         NavigationStack {
-            List {
-                Section("Daily Goal") {
-                    DailyGoalView(viewModel: viewModel)
-                        .listRowInsets(.init())
-                }
-                
-                Section("Reading Time") {
-                    ReadingTimeView(viewModel: viewModel)
-                        .listRowInsets(.init())
-                    
-                    LabeledContent("Characters Read") {
-                        Text(viewModel.summary.charactersRead.formatted(.number))
-                            .monospacedDigit()
-                    }
-                    LabeledContent("Reading Speed") {
-                        Text("\(viewModel.summary.readingSpeed.formatted(.number)) / h")
-                            .monospacedDigit()
-                    }
-                    if viewModel.selectedTotal == nil {
-                        LabeledContent("Total Time") {
-                            Text(viewModel.summary.readingTime.formattedDuration)
-                                .monospacedDigit()
+            GeometryReader { proxy in
+                if proxy.size.width > max(700, proxy.size.height) {
+                    if #available(iOS 27.1, *) {
+                        ArrangementView {
+                            goalList
+                        } secondary: {
+                            readingList
+                        }
+                        .arrangementViewStyle(.split.axes(.horizontal))
+                    } else {
+                        HStack(spacing: 0) {
+                            goalList
+                            readingList
                         }
                     }
-                }
-                
-                if !viewModel.books.isEmpty {
-                    Section("Books") {
-                        ForEach(viewModel.books.prefix(viewModel.visibleBookCount)) { book in
-                            NavigationLink {
-                                StatisticsEditView(book: book.metadata)
-                                    .onDisappear {
-                                        viewModel.load()
-                                    }
-                            } label: {
-                                BookStatisticsRow(
-                                    book: book,
-                                    maxReadingTime: viewModel.books.first?.readingTime ?? 0
-                                )
-                            }
-                        }
-                        if viewModel.visibleBookCount < viewModel.books.count {
-                            Button("Show More") {
-                                withAnimation {
-                                    viewModel.visibleBookCount += 5
-                                }
-                            }
-                        }
+                } else {
+                    List {
+                        goalSection
+                        readingSection
+                        booksSection
                     }
                 }
             }
+            .background(Color(.systemGroupedBackground))
             .listStyle(.insetGrouped)
             .navigationTitle("Statistics")
             .toolbar {
@@ -93,6 +66,78 @@ struct StatisticsView: View {
                     return
                 }
                 viewModel.load()
+            }
+        }
+    }
+    
+    private var goalList: some View {
+        List {
+            goalSection
+        }
+        .contentMargins(.trailing, 16, for: .scrollContent)
+    }
+    
+    private var readingList: some View {
+        List {
+            readingSection
+            booksSection
+        }
+        .contentMargins(.leading, 16, for: .scrollContent)
+    }
+    
+    private var goalSection: some View {
+        Section("Daily Goal") {
+            DailyGoalView(viewModel: viewModel)
+                .listRowInsets(.init())
+        }
+    }
+    
+    private var readingSection: some View {
+        Section("Reading Time") {
+            ReadingTimeView(viewModel: viewModel)
+                .listRowInsets(.init())
+            
+            LabeledContent("Characters Read") {
+                Text(viewModel.summary.charactersRead.formatted(.number))
+                    .monospacedDigit()
+            }
+            LabeledContent("Reading Speed") {
+                Text("\(viewModel.summary.readingSpeed.formatted(.number)) / h")
+                    .monospacedDigit()
+            }
+            if viewModel.selectedTotal == nil {
+                LabeledContent("Total Time") {
+                    Text(viewModel.summary.readingTime.formattedDuration)
+                        .monospacedDigit()
+                }
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var booksSection: some View {
+        if !viewModel.books.isEmpty {
+            Section("Books") {
+                ForEach(viewModel.books.prefix(viewModel.visibleBookCount)) { book in
+                    NavigationLink {
+                        StatisticsEditView(book: book.metadata)
+                            .onDisappear {
+                                viewModel.load()
+                            }
+                    } label: {
+                        BookStatisticsRow(
+                            book: book,
+                            maxReadingTime: viewModel.books.first?.readingTime ?? 0
+                        )
+                    }
+                }
+                if viewModel.visibleBookCount < viewModel.books.count {
+                    Button("Show More") {
+                        withAnimation {
+                            viewModel.visibleBookCount += 5
+                        }
+                    }
+                }
             }
         }
     }

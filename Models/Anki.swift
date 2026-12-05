@@ -56,7 +56,11 @@ struct AnkiConfig: Codable {
     let useAnkiConnect: Bool?
     let ankiConnectConfig: AnkiConnectConfig?
     let selectedGlossaryFallback: String?
+    let popupSelectionTextFallback: String?
     let showAllHandlebars: Bool?
+    let uploadMedia: Bool?
+    let syncEndpoint: String?
+    let syncUsername: String?
 }
 
 struct LegacyAnkiFields: Decodable {
@@ -70,6 +74,20 @@ enum DuplicateScope: String, Codable, CaseIterable {
     case collection
     case deck
     case deckroot
+}
+
+struct AnkiSyncAccount: Codable, Equatable {
+    let endpoint: URL
+    var currentEndpoint: URL
+    var username: String
+    var hkey: String
+}
+
+struct AnkiPendingNote: Codable, Equatable {
+    let word: String
+    let noteType: String
+    let deck: String
+    let added: Date
 }
 
 struct AnkiConnectConfig: Codable {
@@ -99,6 +117,7 @@ struct DictionaryMedia: Decodable {
 enum Handlebars: String, CaseIterable {
     case expression = "{expression}"
     case reading = "{reading}"
+    case furigana = "{furigana}"
     case furiganaPlain = "{furigana-plain}"
     case audio = "{audio}"
     case glossary = "{glossary}"
@@ -140,6 +159,7 @@ enum Handlebars: String, CaseIterable {
     static let singleGlossaryPrefix = "{single-glossary-"
     
     static let advanced: Set<Handlebars> = [
+        .furigana,
         .glossaryBrief,
         .glossaryNoDictionary,
         .glossaryFirstBrief,

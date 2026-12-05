@@ -29,6 +29,7 @@ body {
     font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif !important;
     overscroll-behavior-y: contain;
     touch-action: pan-y;
+    -webkit-text-size-adjust: none;
 }
 
 body {

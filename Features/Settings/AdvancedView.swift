@@ -17,14 +17,12 @@ struct AdvancedView: View {
                 } label: {
                     Label("Audio", systemImage: "speaker.wave.2")
                 }
-                .foregroundStyle(.primary)
                 
                 NavigationLink {
                     SasayakiSettingsView()
                 } label: {
                     Label("Sasayaki (Audiobooks)", systemImage: "waveform")
                 }
-                .foregroundStyle(.primary)
             }
             
             Section {
@@ -33,23 +31,12 @@ struct AdvancedView: View {
                 } label: {
                     Label("Syncing", systemImage: "cloud")
                 }
-                .foregroundStyle(.primary)
                 
-                NavigationLink {
-                    AnkiConnectView()
-                } label: {
-                    Label("AnkiConnect", systemImage: "app.connected.to.app.below.fill")
-                }
-                .foregroundStyle(.primary)
-            }
-            
-            Section {
                 NavigationLink {
                     BackupView()
                 } label: {
                     Label("Backup", systemImage: "externaldrive")
                 }
-                .foregroundStyle(.primary)
             }
             
         }

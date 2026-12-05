@@ -93,10 +93,20 @@ enum SasayakiControlBarSide: String, CaseIterable, Codable {
     case right = "Right"
 }
 
+enum SasayakiHighlightStyle: String, CaseIterable, Codable {
+    case background = "Background"
+    case underline = "Underline"
+}
+
 enum CoverMode: String, CaseIterable, Codable {
     case show = "Show"
     case blur = "Blur"
     case hide = "Hide"
+}
+
+enum BookshelfLayout: String, CaseIterable, Codable {
+    case grid = "Grid"
+    case list = "List"
 }
 
 enum ProgressCount: String, CaseIterable, Codable {
@@ -113,12 +123,24 @@ class UserConfig {
         didSet { UserDefaults.standard.set(bookshelfSortOption.rawValue, forKey: "bookshelfSortOption") }
     }
     
+    var bookshelfSortReversed: Bool {
+        didSet { UserDefaults.standard.set(bookshelfSortReversed, forKey: "bookshelfSortReversed") }
+    }
+    
     var bookshelfShowReading: Bool {
         didSet { UserDefaults.standard.set(bookshelfShowReading, forKey: "bookshelfShowReading") }
     }
     
+    var bookshelfShowCompleted: Bool {
+        didSet { UserDefaults.standard.set(bookshelfShowCompleted, forKey: "bookshelfShowCompleted") }
+    }
+    
     var bookshelfCoverMode: CoverMode {
         didSet { UserDefaults.standard.set(bookshelfCoverMode.rawValue, forKey: "bookshelfCoverMode") }
+    }
+    
+    var bookshelfLayout: BookshelfLayout {
+        didSet { UserDefaults.standard.set(bookshelfLayout.rawValue, forKey: "bookshelfLayout") }
     }
     
     var autoUpdateDictionaries: Bool {
@@ -167,6 +189,10 @@ class UserConfig {
     
     var twoColumnLayout: Bool {
         didSet { UserDefaults.standard.set(twoColumnLayout, forKey: "twoColumnLayout") }
+    }
+    
+    var twoColumnMinWidth: Int {
+        didSet { UserDefaults.standard.set(twoColumnMinWidth, forKey: "twoColumnMinWidth") }
     }
     
     var compactGlossaries: Bool {
@@ -263,6 +289,10 @@ class UserConfig {
         didSet { UserDefaults.standard.set(continuousMode, forKey: "continuousMode") }
     }
     
+    var pageCurl: Bool {
+        didSet { UserDefaults.standard.set(pageCurl, forKey: "pageCurl") }
+    }
+    
     var paragraphMode: Bool {
         didSet { UserDefaults.standard.set(paragraphMode, forKey: "paragraphMode") }
     }
@@ -349,6 +379,10 @@ class UserConfig {
     
     var readerShowProgressTop: Bool {
         didSet { UserDefaults.standard.set(readerShowProgressTop, forKey: "readerShowProgressTop") }
+    }
+    
+    var readerSpread: Bool {
+        didSet { UserDefaults.standard.set(readerSpread, forKey: "readerSpread") }
     }
     
     var readerShowStatisticsToggle: Bool {
@@ -511,6 +545,14 @@ class UserConfig {
         didSet { UserDefaults.standard.set(sasayakiControlBarSide.rawValue, forKey: "sasayakiControlBarSide") }
     }
     
+    var sasayakiHighlightStyle: SasayakiHighlightStyle {
+        didSet { UserDefaults.standard.set(sasayakiHighlightStyle.rawValue, forKey: "sasayakiHighlightStyle") }
+    }
+    
+    var sasayakiUnderlineThickness: Double {
+        didSet { UserDefaults.standard.set(sasayakiUnderlineThickness, forKey: "sasayakiUnderlineThickness") }
+    }
+    
     var sasayakiSkipControls: Bool {
         didSet { UserDefaults.standard.set(sasayakiSkipControls, forKey: "sasayakiSkipControls") }
     }
@@ -535,14 +577,26 @@ class UserConfig {
         didSet { Self.saveColor(sasayakiDarkBackgroundColor, key: "sasayakiDarkBackgroundColor") }
     }
     
+    var sasayakiUnderlineColor: Color {
+        didSet { Self.saveColor(sasayakiUnderlineColor, key: "sasayakiUnderlineColor") }
+    }
+    
+    var sasayakiDarkUnderlineColor: Color {
+        didSet { Self.saveColor(sasayakiDarkUnderlineColor, key: "sasayakiDarkUnderlineColor") }
+    }
+    
     init() {
         let defaults = UserDefaults.standard
         
         self.bookshelfSortOption = defaults.string(forKey: "bookshelfSortOption")
             .flatMap(SortOption.init) ?? .recent
+        self.bookshelfSortReversed = defaults.object(forKey: "bookshelfSortReversed") as? Bool ?? false
         self.bookshelfShowReading = defaults.object(forKey: "bookshelfShowReading") as? Bool ?? false
+        self.bookshelfShowCompleted = defaults.object(forKey: "bookshelfShowCompleted") as? Bool ?? false
         self.bookshelfCoverMode = defaults.string(forKey: "bookshelfCoverMode")
             .flatMap(CoverMode.init) ?? .show
+        self.bookshelfLayout = defaults.string(forKey: "bookshelfLayout")
+            .flatMap(BookshelfLayout.init) ?? .grid
         
         self.autoUpdateDictionaries = defaults.object(forKey: "autoUpdateDictionaries") as? Bool ?? true
         self.dictionaryUpdateInterval = defaults.string(forKey: "dictionaryUpdateInterval")
@@ -559,6 +613,7 @@ class UserConfig {
             .flatMap(CollapseMode.init) ?? .expandAll
         self.expandFirstDictionary = defaults.object(forKey: "expandFirstDictionary") as? Bool ?? false
         self.twoColumnLayout = defaults.object(forKey: "twoColumnLayout") as? Bool ?? false
+        self.twoColumnMinWidth = defaults.object(forKey: "twoColumnMinWidth") as? Int ?? 300
         self.compactGlossaries = defaults.object(forKey: "compactGlossaries") as? Bool ?? true
         self.showExpressionTags = defaults.object(forKey: "showExpressionTags") as? Bool ?? false
         self.harmonicFrequency = defaults.object(forKey: "harmonicFrequency") as? Bool ?? false
@@ -596,6 +651,7 @@ class UserConfig {
             .flatMap(FuriganaMode.init) ?? (defaults.bool(forKey: "readerHideFurigana") ? .hidden : .off)
         
         self.continuousMode = defaults.object(forKey: "continuousMode") as? Bool ?? false
+        self.pageCurl = defaults.object(forKey: "pageCurl") as? Bool ?? true
         self.paragraphMode = defaults.object(forKey: "paragraphMode") as? Bool ?? false
         self.maxSentencesPerPage = defaults.object(forKey: "maxSentencesPerPage") as? Int ?? 0
         self.splitDialogue = defaults.object(forKey: "splitDialogue") as? Bool ?? false
@@ -620,6 +676,7 @@ class UserConfig {
         self.readerShowPercentage = defaults.object(forKey: "readerShowPercentage") as? Bool ?? true
         self.readerAlwaysShowProgress = defaults.object(forKey: "readerAlwaysShowProgress") as? Bool ?? false
         self.readerShowProgressTop = defaults.object(forKey: "readerShowProgressTop") as? Bool ?? true
+        self.readerSpread = defaults.object(forKey: "readerSpread") as? Bool ?? false
         self.readerShowStatisticsToggle = defaults.object(forKey: "readerShowStatisticsToggle") as? Bool ?? false
         self.readerShowReadingSpeed = defaults.object(forKey: "readerShowReadingSpeed") as? Bool ?? false
         self.readerShowReadingTime = defaults.object(forKey: "readerShowReadingTime") as? Bool ?? false
@@ -674,12 +731,17 @@ class UserConfig {
         self.sasayakiAlwaysShowControlBar = defaults.object(forKey: "sasayakiAlwaysShowControlBar") as? Bool ?? false
         self.sasayakiControlBarSide = defaults.string(forKey: "sasayakiControlBarSide")
             .flatMap(SasayakiControlBarSide.init) ?? .right
+        self.sasayakiHighlightStyle = defaults.string(forKey: "sasayakiHighlightStyle")
+            .flatMap(SasayakiHighlightStyle.init) ?? .background
+        self.sasayakiUnderlineThickness = defaults.object(forKey: "sasayakiUnderlineThickness") as? Double ?? 1.25
         self.sasayakiSkipControls = defaults.object(forKey: "sasayakiSkipControls") as? Bool ?? false
         self.sasayakiEnableSync = defaults.object(forKey: "sasayakiEnableSync") as? Bool ?? false
         self.sasayakiTextColor = UserConfig.loadColor(key: "sasayakiTextColor") ?? Color(.sRGB, red: 0, green: 0, blue: 0)
         self.sasayakiBackgroundColor = UserConfig.loadColor(key: "sasayakiBackgroundColor") ?? Color(.sRGB, red: 0.53, green: 0.81, blue: 0.98, opacity: 0.4)
         self.sasayakiDarkTextColor = UserConfig.loadColor(key: "sasayakiDarkTextColor") ?? Color(.sRGB, red: 1, green: 1, blue: 1)
         self.sasayakiDarkBackgroundColor = UserConfig.loadColor(key: "sasayakiDarkBackgroundColor") ?? Color(.sRGB, red: 0.53, green: 0.81, blue: 0.98, opacity: 0.4)
+        self.sasayakiUnderlineColor = UserConfig.loadColor(key: "sasayakiUnderlineColor") ?? Color(.sRGB, red: 0, green: 0, blue: 0)
+        self.sasayakiDarkUnderlineColor = UserConfig.loadColor(key: "sasayakiDarkUnderlineColor") ?? Color(.sRGB, red: 1, green: 1, blue: 1)
     }
     
     private static func saveColor(_ color: Color, key: String) {

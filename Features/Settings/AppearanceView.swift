@@ -13,35 +13,9 @@ struct AppearanceView: View {
     let userConfig: UserConfig
     let showDismiss: Bool
     @Environment(\.dismiss) var dismiss
-    @State private var isImportingFont = false
-    @State private var importedFonts: [String] = []
-    @State private var downloadingFont: String? = nil
-    @State private var showingDeleteConfirmation = false
-    @State private var fontToDelete: String? = nil
     
     var body: some View {
         @Bindable var userConfig = userConfig
-        let fontSelection = Binding<String>(
-            get: { userConfig.selectedFont },
-            set: { newFont in
-                guard downloadingFont == nil else { return }
-                
-                guard FontManager.downloadableFonts.contains(newFont),
-                      !FontManager.shared.hasDownloadedFont(name: newFont) else {
-                    userConfig.selectedFont = newFont
-                    return
-                }
-                
-                let previousFont = userConfig.selectedFont
-                downloadingFont = newFont
-                
-                Task {
-                    let success = await FontManager.downloadFont(newFont)
-                    downloadingFont = nil
-                    userConfig.selectedFont = success ? newFont : previousFont
-                }
-            }
-        )
         NavigationStack {
             List {
                 Section("Theme") {
@@ -81,74 +55,22 @@ struct AppearanceView: View {
                         .frame(width: 100)
                     }
                     
-                    HStack {
-                        Picker("Font", selection: fontSelection) {
-                            ForEach(FontManager.defaultFonts, id: \.self) { font in
-                                Text(font).tag(font)
-                            }
-                            ForEach(FontManager.downloadableFonts, id: \.self) { font in
-                                Text(font).tag(font)
-                            }
-                            ForEach(importedFonts, id: \.self) { font in
-                                Text(font).tag(font)
-                            }
-                        }
-                        .disabled(downloadingFont != nil)
-                        
-                        if !FontManager.shared.isDefaultFont(name: userConfig.selectedFont) {
-                            Button {
-                                fontToDelete = userConfig.selectedFont
-                                showingDeleteConfirmation = true
-                            } label: {
-                                Image(systemName: "trash")
-                                    .foregroundStyle(.red)
-                                    .font(.caption)
-                            }
-                            .buttonStyle(.plain)
-                            .confirmationDialog("", isPresented: $showingDeleteConfirmation, titleVisibility: .hidden) {
-                                Button("Delete", role: .destructive) {
-                                    if let fontName = fontToDelete {
-                                        try? FontManager.shared.deleteFont(name: fontName)
-                                        userConfig.selectedFont = FontManager.defaultFonts[0]
-                                        importedFonts = (try? FontManager.shared.storedFonts())?.map { $0.deletingPathExtension().lastPathComponent } ?? []
-                                    }
-                                }
-                            } message: {
-                                if let fontName = fontToDelete {
-                                    Text("Delete \"\(fontName)\"?")
-                                }
-                            }
-                        }
-                        
-                        if downloadingFont != nil {
-                            ProgressView()
-                                .controlSize(.small)
-                        }
-                    }
-                    
-                    Button {
-                        isImportingFont = true
+                    NavigationLink {
+                        FontList(userConfig: userConfig)
+                            .containerBackground(.clear, for: .navigation)
+                            .toolbar { dismissButton }
                     } label: {
-                        Text("Import Font")
+                        LabeledContent("Font", value: userConfig.selectedFont)
                     }
-                    .fileImporter(
-                        isPresented: $isImportingFont,
-                        allowedContentTypes: [.font],
-                        onCompletion: { result in
-                            if case .success(let url) = result {
-                                FontManager.shared.importFont(from: url)
-                                importedFonts = (try? FontManager.shared.storedFonts())?.map { $0.deletingPathExtension().lastPathComponent } ?? []
-                            }
-                        }
-                    )
                     
-                    HStack {
-                        Text("Font Size")
-                        Spacer()
-                        Text("\(userConfig.fontSize)")
-                            .fontWeight(.semibold)
-                        Stepper("", value: $userConfig.fontSize, in: 16...40)
-                            .labelsHidden()
+                    VStack {
+                        HStack {
+                            Text("Font Size")
+                            Spacer()
+                            Text("\(userConfig.fontSize)")
+                                .fontWeight(.semibold)
+                        }
+                        SteppedSlider(value: $userConfig.fontSize, in: 16...40)
                     }
                     
                     VStack {
@@ -163,6 +85,52 @@ struct AppearanceView: View {
                             Text("Hidden").tag(FuriganaMode.hidden)
                         }
                         .pickerStyle(.segmented)
+                    }
+                    
+                    Toggle("Justify Text", isOn: $userConfig.justifyText)
+                    
+                    NavigationLink {
+                        List {
+                            Section {
+                                Toggle("Enable", isOn: $userConfig.layoutAdvanced)
+                                if userConfig.layoutAdvanced {
+                                    VStack {
+                                        HStack {
+                                            Text("Line Height")
+                                            Spacer()
+                                            Text("\(userConfig.lineHeight, specifier: "%.2f")")
+                                                .fontWeight(.semibold)
+                                        }
+                                        Slider(value: $userConfig.lineHeight, in: 1.0...2.5, step: 0.05)
+                                    }
+                                    VStack {
+                                        HStack {
+                                            Text("Character Spacing")
+                                            Spacer()
+                                            Text("\(Int(userConfig.characterSpacing))%")
+                                                .fontWeight(.semibold)
+                                        }
+                                        Slider(value: $userConfig.characterSpacing, in: -10...10, step: 1)
+                                    }
+                                    VStack {
+                                        HStack {
+                                            Text("Paragraph Spacing")
+                                            Spacer()
+                                            Text("\(userConfig.paragraphSpacing, specifier: "%.1f")em")
+                                                .fontWeight(.semibold)
+                                        }
+                                        Slider(value: $userConfig.paragraphSpacing, in: 0...3, step: 0.1)
+                                    }
+                                }
+                            }
+                        }
+                        .navigationTitle("Advanced")
+                        .containerBackground(.clear, for: .navigation)
+                        .toolbar { dismissButton }
+                    } label: {
+                        LabeledContent("Advanced") {
+                            userConfig.layoutAdvanced ? Text("On") : Text("Off")
+                        }
                     }
                 }
                 
@@ -192,102 +160,93 @@ struct AppearanceView: View {
                             ), in: 10...60, step: 5)
                         }
                     } else {
-                        Toggle("Paragraph Mode", isOn: $userConfig.paragraphMode)
+                        if UIDevice.current.userInterfaceIdiom == .pad {
+                            Toggle("Two-Page Spread", isOn: $userConfig.readerSpread)
+                        }
                         
-                        if userConfig.paragraphMode {
-                            VStack {
-                                HStack {
-                                    Text("Max Sentences per Page")
-                                    Spacer()
-                                    Text(userConfig.maxSentencesPerPage == 0 ? "Off" : "\(userConfig.maxSentencesPerPage)")
-                                        .fontWeight(.semibold)
-                                }
-                                Slider(value: .init(
-                                    get: { Double(userConfig.maxSentencesPerPage) },
-                                    set: { userConfig.maxSentencesPerPage = Int($0) }
-                                ), in: 0...10, step: 1)
-                            }
-                            
-                            if userConfig.maxSentencesPerPage > 0 {
-                                Toggle("Split up Dialogue", isOn: $userConfig.splitDialogue)
-                            }
-                            
-                            Toggle("Animation", isOn: $userConfig.textAnimation)
-                            
-                            if userConfig.textAnimation {
-                                VStack {
-                                    HStack {
-                                        Text("Text Speed")
-                                        Spacer()
-                                        Text("\(userConfig.textSpeed)/s")
-                                            .fontWeight(.semibold)
+                        Toggle("Page Turn Animation", isOn: $userConfig.pageCurl)
+                            .disabled(userConfig.paragraphMode)
+                        
+                        NavigationLink {
+                            List {
+                                Section {
+                                    Toggle("Enable", isOn: $userConfig.paragraphMode)
+                                    
+                                    if userConfig.paragraphMode {
+                                        VStack {
+                                            HStack {
+                                                Text("Max Sentences per Page")
+                                                Spacer()
+                                                Text(userConfig.maxSentencesPerPage == 0 ? "Off" : "\(userConfig.maxSentencesPerPage)")
+                                                    .fontWeight(.semibold)
+                                            }
+                                            Slider(value: .init(
+                                                get: { Double(userConfig.maxSentencesPerPage) },
+                                                set: { userConfig.maxSentencesPerPage = Int($0) }
+                                            ), in: 0...10, step: 1)
+                                        }
+                                        
+                                        if userConfig.maxSentencesPerPage > 0 {
+                                            Toggle("Split up Dialogue", isOn: $userConfig.splitDialogue)
+                                        }
+                                        
+                                        Toggle("Animation", isOn: $userConfig.textAnimation)
+                                        
+                                        if userConfig.textAnimation {
+                                            VStack {
+                                                HStack {
+                                                    Text("Text Speed")
+                                                    Spacer()
+                                                    Text("\(userConfig.textSpeed)/s")
+                                                        .fontWeight(.semibold)
+                                                }
+                                                Slider(value: .init(
+                                                    get: { Double(userConfig.textSpeed) },
+                                                    set: { userConfig.textSpeed = Int($0) }
+                                                ), in: 25...100, step: 5)
+                                            }
+                                        }
                                     }
-                                    Slider(value: .init(
-                                        get: { Double(userConfig.textSpeed) },
-                                        set: { userConfig.textSpeed = Int($0) }
-                                    ), in: 25...100, step: 5)
                                 }
+                            }
+                            .navigationTitle("Paragraph Mode")
+                            .containerBackground(.clear, for: .navigation)
+                            .toolbar { dismissButton }
+                        } label: {
+                            LabeledContent("Paragraph Mode") {
+                                userConfig.paragraphMode ? Text("On") : Text("Off")
                             }
                         }
                     }
                     
-                    HStack {
-                        Text("Horizontal Padding")
-                        Spacer()
-                        Text("\(userConfig.horizontalPadding)%")
-                            .fontWeight(.semibold)
-                        Stepper("", value: $userConfig.horizontalPadding, in: 0...50, step: 1)
-                            .labelsHidden()
+                    VStack {
+                        HStack {
+                            Text("Horizontal Padding")
+                            Spacer()
+                            Text("\(userConfig.horizontalPadding)%")
+                                .fontWeight(.semibold)
+                        }
+                        SteppedSlider(value: $userConfig.horizontalPadding, in: 0...50)
                     }
                     
-                    HStack {
-                        Text("Vertical Padding")
-                        Spacer()
-                        Text("\(userConfig.verticalPadding)%")
-                            .fontWeight(.semibold)
-                        Stepper("", value: $userConfig.verticalPadding, in: 0...50, step: 1)
-                            .labelsHidden()
+                    VStack {
+                        HStack {
+                            Text("Vertical Padding")
+                            Spacer()
+                            Text("\(userConfig.verticalPadding)%")
+                                .fontWeight(.semibold)
+                        }
+                        SteppedSlider(value: $userConfig.verticalPadding, in: 0...50)
                     }
                     
                     Toggle("Avoid Page Break", isOn: $userConfig.avoidPageBreak)
                     
-                    Toggle("Justify Text", isOn: $userConfig.justifyText)
-                    
                     Toggle("Blur Images", isOn: $userConfig.blurImages)
-                    
-                    Toggle("Advanced", isOn: $userConfig.layoutAdvanced)
-                    if userConfig.layoutAdvanced {
-                        VStack {
-                            HStack {
-                                Text("Line Height")
-                                Spacer()
-                                Text("\(userConfig.lineHeight, specifier: "%.2f")")
-                                    .fontWeight(.semibold)
-                            }
-                            Slider(value: $userConfig.lineHeight, in: 1.0...2.5, step: 0.05)
-                        }
-                        VStack {
-                            HStack {
-                                Text("Character Spacing")
-                                Spacer()
-                                Text("\(Int(userConfig.characterSpacing))%")
-                                    .fontWeight(.semibold)
-                            }
-                            Slider(value: $userConfig.characterSpacing, in: -10...10, step: 1)
-                        }
-                        VStack {
-                            HStack {
-                                Text("Paragraph Spacing")
-                                Spacer()
-                                Text("\(userConfig.paragraphSpacing, specifier: "%.1f")em")
-                                    .fontWeight(.semibold)
-                            }
-                            Slider(value: $userConfig.paragraphSpacing, in: 0...3, step: 0.1)
-                        }
-                    }
                 }
                 
-                Section("Progress") {
+                Section("Progress & Info") {
+                    Toggle("Show Title", isOn: $userConfig.readerShowTitle)
+                    
                     Toggle("Show Progress", isOn: $userConfig.readerShowProgress)
                     Toggle("Show Chapter Progress", isOn: $userConfig.readerShowChapterProgress)
                     
@@ -308,7 +267,7 @@ struct AppearanceView: View {
                         
                         VStack {
                             Toggle("Always Show Progress", isOn: $userConfig.readerAlwaysShowProgress)
-                            Text("Shows progress at the bottom even when the UI is hidden.")
+                            Text("Shows progress even when the UI is hidden.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -323,12 +282,7 @@ struct AppearanceView: View {
                             .pickerStyle(.segmented)
                             .frame(width: 120)
                         }
-                        .disabled(userConfig.readerAlwaysShowProgress)
                     }
-                }
-                
-                Section("Display") {
-                    Toggle("Show Title", isOn: $userConfig.readerShowTitle)
                     
                     Toggle("Show Statistics Toggle", isOn: $userConfig.readerShowStatisticsToggle)
                     Toggle("Show Reading Speed", isOn: $userConfig.readerShowReadingSpeed)
@@ -339,77 +293,104 @@ struct AppearanceView: View {
                     }
                 }
                 
-                Section("Popup") {
-                    VStack {
-                        HStack {
-                            Text("Width")
-                            Spacer()
-                            Text("\(userConfig.popupWidth)")
-                                .fontWeight(.semibold)
-                        }
-                        Slider(value: .init(
-                            get: { Double(userConfig.popupWidth) },
-                            set: { userConfig.popupWidth = Int($0) }
-                        ), in: 100...700, step: 10)
-                        
-                        HStack {
-                            Text("Height")
-                            Spacer()
-                            Text("\(userConfig.popupHeight)")
-                                .fontWeight(.semibold)
-                        }
-                        Slider(value: .init(
-                            get: { Double(userConfig.popupHeight) },
-                            set: { userConfig.popupHeight = Int($0) }
-                        ), in: 100...800, step: 10)
-                        
-                        HStack {
-                            Text("Scale")
-                            Spacer()
-                            Text("\(userConfig.popupScale, specifier: "%.2f")")
-                                .fontWeight(.semibold)
-                        }
-                        Slider(value: Bindable(userConfig).popupScale, in: 0.8...1.5, step: 0.05)
-                    }
-                    
-                    Toggle("Show Action Bar", isOn: Bindable(userConfig).popupActionBar)
-                    
-                    Toggle("Disable Transparency", isOn: Bindable(userConfig).popupDisableTransparency)
-                    
-                    Toggle("Full-width", isOn: Bindable(userConfig).popupFullWidth)
-                    
-                    Toggle("Swipe to Dismiss", isOn: Bindable(userConfig).popupSwipeToDismiss)
-                    if userConfig.popupSwipeToDismiss {
-                        VStack {
-                            HStack {
-                                Text("Swipe Threshold")
-                                Spacer()
-                                Text("\(userConfig.popupSwipeThreshold)")
-                                    .fontWeight(.semibold)
+                Section {
+                    NavigationLink("Popup") {
+                        List {
+                            Section {
+                                VStack {
+                                    HStack {
+                                        Text("Width")
+                                        Spacer()
+                                        Text("\(userConfig.popupWidth)")
+                                            .fontWeight(.semibold)
+                                    }
+                                    Slider(value: .init(
+                                        get: { Double(userConfig.popupWidth) },
+                                        set: { userConfig.popupWidth = Int($0) }
+                                    ), in: 100...700, step: 10)
+                                    
+                                    HStack {
+                                        Text("Height")
+                                        Spacer()
+                                        Text("\(userConfig.popupHeight)")
+                                            .fontWeight(.semibold)
+                                    }
+                                    Slider(value: .init(
+                                        get: { Double(userConfig.popupHeight) },
+                                        set: { userConfig.popupHeight = Int($0) }
+                                    ), in: 100...800, step: 10)
+                                    
+                                    HStack {
+                                        Text("Scale")
+                                        Spacer()
+                                        Text("\(userConfig.popupScale, specifier: "%.2f")")
+                                            .fontWeight(.semibold)
+                                    }
+                                    Slider(value: Bindable(userConfig).popupScale, in: 0.8...1.5, step: 0.05)
+                                }
+                                
+                                Toggle("Full-width", isOn: Bindable(userConfig).popupFullWidth)
+                                
+                                Toggle(isOn: Bindable(userConfig).twoColumnLayout) {
+                                    Text("Two-Column Layout", tableName: "Dictionaries")
+                                }
+                                if userConfig.twoColumnLayout {
+                                    VStack {
+                                        HStack {
+                                            Text("Minimum Width", tableName: "Dictionaries")
+                                            Spacer()
+                                            (userConfig.twoColumnMinWidth == 300 ? Text("Off") : Text(verbatim: "\(userConfig.twoColumnMinWidth)"))
+                                                .fontWeight(.semibold)
+                                        }
+                                        Slider(value: .init(
+                                            get: { Double(userConfig.twoColumnMinWidth) },
+                                            set: { userConfig.twoColumnMinWidth = Int($0) }
+                                        ), in: 300...600, step: 10)
+                                    }
+                                }
+                                
+                                Toggle("Show Action Bar", isOn: Bindable(userConfig).popupActionBar)
+                                
+                                Toggle("Disable Transparency", isOn: Bindable(userConfig).popupDisableTransparency)
+                                
+                                Toggle("Swipe to Dismiss", isOn: Bindable(userConfig).popupSwipeToDismiss)
+                                if userConfig.popupSwipeToDismiss {
+                                    VStack {
+                                        HStack {
+                                            Text("Swipe Threshold")
+                                            Spacer()
+                                            Text("\(userConfig.popupSwipeThreshold)")
+                                                .fontWeight(.semibold)
+                                        }
+                                        Slider(value: .init(
+                                            get: { Double(userConfig.popupSwipeThreshold) },
+                                            set: { userConfig.popupSwipeThreshold = Int($0) }
+                                        ), in: 20...80, step: 5)
+                                    }
+                                }
                             }
-                            Slider(value: .init(
-                                get: { Double(userConfig.popupSwipeThreshold) },
-                                set: { userConfig.popupSwipeThreshold = Int($0) }
-                            ), in: 20...80, step: 5)
                         }
+                        .navigationTitle("Popup")
+                        .containerBackground(.clear, for: .navigation)
+                        .toolbar { dismissButton }
                     }
                 }
             }
             .navigationTitle("Appearance")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if showDismiss {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "xmark")
-                        }
-                    }
+            .toolbar { dismissButton }
+        }
+    }
+    
+    @ToolbarContentBuilder
+    private var dismissButton: some ToolbarContent {
+        if showDismiss {
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
                 }
-            }
-            .onAppear {
-                importedFonts = (try? FontManager.shared.storedFonts())?.map { $0.deletingPathExtension().lastPathComponent } ?? []
             }
         }
     }
@@ -427,5 +408,127 @@ struct AppearanceView: View {
         case .custom:
             Text("Custom")
         }
+    }
+}
+
+struct FontList: View {
+    let userConfig: UserConfig
+    @State private var importedFonts: [String] = []
+    @State private var downloadingFont: String?
+    @State private var isImportingFont = false
+    
+    var body: some View {
+        List {
+            Section {
+                ForEach(FontManager.defaultFonts + FontManager.downloadableFonts, id: \.self) { font in
+                    row(font)
+                }
+            }
+            
+            Section {
+                ForEach(importedFonts, id: \.self) { font in
+                    row(font)
+                }
+                .onDelete { offsets in
+                    for font in offsets.map({ importedFonts[$0] }) {
+                        try? FontManager.shared.deleteFont(name: font)
+                        if userConfig.selectedFont == font {
+                            userConfig.selectedFont = FontManager.defaultFonts[0]
+                        }
+                    }
+                    reloadFonts()
+                }
+                
+                Button("Import Font") {
+                    isImportingFont = true
+                }
+            }
+        }
+        .navigationTitle("Font")
+        .fileImporter(isPresented: $isImportingFont, allowedContentTypes: [.font]) { result in
+            if case .success(let url) = result {
+                FontManager.shared.importFont(from: url)
+                reloadFonts()
+            }
+        }
+        .onAppear(perform: reloadFonts)
+    }
+    
+    private func row(_ font: String) -> some View {
+        Button {
+            select(font)
+        } label: {
+            HStack {
+                Text(font)
+                Spacer()
+                if downloadingFont == font {
+                    ProgressView()
+                } else if userConfig.selectedFont == font {
+                    Image(systemName: "checkmark")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.tint)
+                } else if FontManager.downloadableFonts.contains(font) && !FontManager.shared.hasDownloadedFont(name: font) {
+                    Image(systemName: "arrow.down.circle")
+                        .foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(.primary)
+        .disabled(downloadingFont != nil)
+    }
+    
+    private func select(_ font: String) {
+        guard FontManager.downloadableFonts.contains(font),
+              !FontManager.shared.hasDownloadedFont(name: font) else {
+            userConfig.selectedFont = font
+            return
+        }
+        
+        downloadingFont = font
+        Task {
+            if await FontManager.downloadFont(font) {
+                userConfig.selectedFont = font
+            }
+            downloadingFont = nil
+        }
+    }
+    
+    private func reloadFonts() {
+        importedFonts = (try? FontManager.shared.storedFonts())?.map { $0.deletingPathExtension().lastPathComponent } ?? []
+    }
+}
+
+struct SteppedSlider: View {
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    
+    init(value: Binding<Int>, in range: ClosedRange<Int>) {
+        _value = value
+        self.range = range
+    }
+    
+    var body: some View {
+        HStack {
+            Button {
+                value = max(value - 1, range.lowerBound)
+            } label: {
+                Image(systemName: "minus")
+            }
+            
+            Slider(value: .init(
+                get: { Double(value) },
+                set: { value = Int($0) }
+            ), in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
+            
+            Button {
+                value = min(value + 1, range.upperBound)
+            } label: {
+                Image(systemName: "plus")
+            }
+        }
+        .buttonStyle(.borderless)
+        .buttonRepeatBehavior(.enabled)
+        .foregroundStyle(.secondary)
     }
 }

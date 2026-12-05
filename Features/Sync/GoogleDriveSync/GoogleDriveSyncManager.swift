@@ -134,6 +134,7 @@ final class GoogleDriveSyncManager {
     private var waiting: [CheckedContinuation<Void, Never>] = []
     
     var isSyncing: Bool { stateTask != nil || fileTransferTask != nil }
+    var isChecking: Bool { isSyncing && progress == nil }
     
     var queue: [QueueItem] {
         var queue = transfers
@@ -485,7 +486,7 @@ final class GoogleDriveSyncManager {
     }
     
     private func removePlaceholders() throws {
-        for book in try BookStorage.loadAllBooks() where book.epub == nil {
+        for book in try BookStorage.loadAllBooks() where book.epub == nil && !store.isEPUBRemoved(folder: book.folder) {
             let root = try SyncStorage.bookDirectory(folder: book.folder)
             if StatisticsStorage.load(root: root).values.contains(where: { $0.value != nil }) {
                 try StatisticsStorage.archive(book)

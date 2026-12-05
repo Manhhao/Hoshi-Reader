@@ -23,7 +23,7 @@ struct AnkiAdvancedView: View {
     var body: some View {
         List {
             Section {
-                if !ankiManager.useAnkiConnect {
+                if !ankiManager.useAnkiConnect && !ankiManager.uploadsMedia {
                     VStack {
                         Toggle(String(localized: "Embed Dictionary Media", table: "Dictionaries"), isOn: $ankiManager.embedMedia)
                             .onChange(of: ankiManager.embedMedia) { _, _ in ankiManager.save() }
@@ -34,6 +34,11 @@ struct AnkiAdvancedView: View {
                     }
                 }
                 
+                Toggle(isOn: $ankiManager.compactGlossaries) {
+                    Text("Compact Glossaries", tableName: "Dictionaries")
+                }
+                .onChange(of: ankiManager.compactGlossaries) { _, _ in ankiManager.save() }
+                
                 Toggle(isOn: Binding(
                     get: { ankiManager.showAllHandlebars },
                     set: { ankiManager.showAllHandlebars = $0; ankiManager.save() }
@@ -43,43 +48,14 @@ struct AnkiAdvancedView: View {
             }
             
             Section {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("{selected-glossary} Fallback", tableName: "Dictionaries")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    
-                    HStack {
-                        TextField(text: Binding(
-                            get: { ankiManager.selectedGlossaryFallback },
-                            set: { ankiManager.selectedGlossaryFallback = $0 }
-                        ), prompt: Text("None", tableName: "Dictionaries")) {
-                            Text("None", tableName: "Dictionaries")
-                        }
-                        .submitLabel(.done)
-                        .onSubmit { ankiManager.save() }
-                        
-                        Menu {
-                            Button {
-                                ankiManager.selectedGlossaryFallback = ""
-                                ankiManager.save()
-                            } label: {
-                                Text("None", tableName: "Dictionaries")
-                            }
-                            Divider()
-                            ForEach(Self.fallbackOptions, id: \.self) { option in
-                                Button {
-                                    ankiManager.selectedGlossaryFallback = option
-                                    ankiManager.save()
-                                } label: {
-                                    Text(verbatim: option)
-                                }
-                            }
-                        } label: {
-                            Image(systemName: "chevron.up.chevron.down")
-                        }
-                        .foregroundStyle(.secondary)
-                    }
-                }
+                fallbackField(
+                    title: Text("{selected-glossary} Fallback", tableName: "Dictionaries"),
+                    value: $ankiManager.selectedGlossaryFallback
+                )
+                fallbackField(
+                    title: Text("{popup-selection-text} Fallback", tableName: "Dictionaries"),
+                    value: $ankiManager.popupSelectionTextFallback
+                )
             }
             
             Section {
@@ -109,5 +85,42 @@ struct AnkiAdvancedView: View {
         }
         .navigationTitle(String(localized: "Advanced", table: "Dictionaries"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+    
+    private func fallbackField(title: Text, value: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            title
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            
+            HStack {
+                TextField(text: value, prompt: Text("None", tableName: "Dictionaries")) {
+                    Text("None", tableName: "Dictionaries")
+                }
+                .submitLabel(.done)
+                .onSubmit { ankiManager.save() }
+                
+                Menu {
+                    Button {
+                        value.wrappedValue = ""
+                        ankiManager.save()
+                    } label: {
+                        Text("None", tableName: "Dictionaries")
+                    }
+                    Divider()
+                    ForEach(Self.fallbackOptions, id: \.self) { option in
+                        Button {
+                            value.wrappedValue = option
+                            ankiManager.save()
+                        } label: {
+                            Text(verbatim: option)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                }
+                .foregroundStyle(.secondary)
+            }
+        }
     }
 }

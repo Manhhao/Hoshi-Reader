@@ -354,6 +354,20 @@ struct DictionarySettingsView: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                if userConfig.twoColumnLayout {
+                    VStack {
+                        HStack {
+                            Text("Minimum Width", tableName: "Dictionaries")
+                            Spacer()
+                            (userConfig.twoColumnMinWidth == 300 ? Text("Off") : Text(verbatim: "\(userConfig.twoColumnMinWidth)"))
+                                .fontWeight(.semibold)
+                        }
+                        Slider(value: .init(
+                            get: { Double(userConfig.twoColumnMinWidth) },
+                            set: { userConfig.twoColumnMinWidth = Int($0) }
+                        ), in: 300...600, step: 10)
+                    }
+                }
                 Toggle(isOn: Bindable(userConfig).compactGlossaries) {
                     Text("Compact Glossaries", tableName: "Dictionaries")
                 }
