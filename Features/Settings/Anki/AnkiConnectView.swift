@@ -69,7 +69,7 @@ struct AnkiConnectView: View {
                 }
             }
             
-            if ankiManager.useAnkiConnect && ankiManager.isConnected {
+            if ankiManager.useAnkiConnect && !ankiManager.availableDecks.isEmpty {
                 Section {
                     Toggle(isOn: Binding(
                         get: { ankiManager.ankiConnectConfig?.forceSync ?? false },

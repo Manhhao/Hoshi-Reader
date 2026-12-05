@@ -49,7 +49,7 @@ struct AnkiView: View {
                     }
                 }
             } footer: {
-                if !ankiManager.isConnected {
+                if ankiManager.availableDecks.isEmpty {
                     Text("AnkiMobile or an AnkiConnect instance is required to mine words.", tableName: "Dictionaries")
                 }
             }
@@ -84,7 +84,7 @@ struct AnkiView: View {
                 }
             }
             
-            if ankiManager.isConnected {
+            if !ankiManager.availableDecks.isEmpty {
                 Section {
                     ForEach(ankiManager.cardFormats) { cardFormat in
                         NavigationLink {
