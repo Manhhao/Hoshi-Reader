@@ -14,6 +14,7 @@ struct WebViewState: Hashable, Codable {
     var paragraphMode: Bool
     var maxSentencesPerPage: Int
     var splitDialogue: Bool
+    var centerText: Bool
     var fontSize: Int
     var selectedFont: String
     var furiganaMode: FuriganaMode
@@ -171,7 +172,7 @@ struct ReaderView: View {
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(UserConfig.self) private var userConfig
     @State private var viewModel: ReaderViewModel
-    @State private var pageCurl = PageCurlController()
+    @State private var pageTurn = PageTurnController()
     @State private var sasayakiControlsExpanded = false
     @State private var inactiveSince: Date?
     @State private var size: CGSize = .zero
@@ -315,14 +316,14 @@ struct ReaderView: View {
         viewModel.foldWidth > 0 && UIDevice.current.userInterfaceIdiom != .pad
     }
     
-    private var pageCurlEnabled: Bool {
-        userConfig.pageCurl && !userConfig.continuousMode && !userConfig.paragraphMode
+    private var pageTurnEnabled: Bool {
+        userConfig.pageTurnAnimation && !userConfig.continuousMode && !userConfig.paragraphMode
     }
     
-    private func pageCurlContext(rootFrame: CGRect) -> PageCurlContext {
+    private func pageTurnContext(rootFrame: CGRect) -> PageTurnContext {
         let readerViewController = readerViewController
         let viewModel = viewModel
-        return PageCurlContext(
+        return PageTurnContext(
             viewModel: viewModel,
             userConfig: userConfig,
             background: readerBackgroundColor,
@@ -429,6 +430,7 @@ struct ReaderView: View {
                             paragraphMode: userConfig.paragraphMode,
                             maxSentencesPerPage: userConfig.maxSentencesPerPage,
                             splitDialogue: userConfig.splitDialogue,
+                            centerText: userConfig.centerText,
                             fontSize: userConfig.fontSize,
                             selectedFont: userConfig.selectedFont,
                             furiganaMode: userConfig.furiganaMode,
@@ -453,6 +455,7 @@ struct ReaderView: View {
                             paragraphMode: userConfig.paragraphMode,
                             maxSentencesPerPage: userConfig.maxSentencesPerPage,
                             splitDialogue: userConfig.splitDialogue,
+                            centerText: userConfig.centerText,
                             fontSize: userConfig.fontSize,
                             selectedFont: userConfig.selectedFont,
                             furiganaMode: userConfig.furiganaMode,
@@ -530,10 +533,10 @@ struct ReaderView: View {
                             onHighlightUpdated: viewModel.updateHighlight,
                             onImageTapped: showImage,
                             onPageCuesChanged: viewModel.sasayakiPlayer.handlePageChanged,
-                            pageCurl: pageCurlEnabled ? pageCurl : nil
+                            pageTurn: pageTurnEnabled ? pageTurn : nil
                         )
                         
-                        if pageCurlEnabled && viewModel.activeSheet != .appearance {
+                        if pageTurnEnabled && viewModel.activeSheet != .appearance {
                             ForEach(0..<2, id: \.self) { index in
                                 readerWebView.snapshotter(index)
                                     .id(layout)
@@ -592,10 +595,10 @@ struct ReaderView: View {
             )
         }
         .overlay {
-            if pageCurlEnabled {
+            if pageTurnEnabled {
                 GeometryReader { geometry in
-                    PageCurlOverlay(controller: pageCurl, curlContext: pageCurlContext(rootFrame: geometry.frame(in: .global)))
-                        .id([userConfig.verticalWriting, viewModel.foldWidth > 0])
+                    PageTurnOverlay(controller: pageTurn, turnContext: pageTurnContext(rootFrame: geometry.frame(in: .global)))
+                        .id([userConfig.verticalWriting, viewModel.foldWidth > 0, userConfig.pageTurnStyle == .card])
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
                 }

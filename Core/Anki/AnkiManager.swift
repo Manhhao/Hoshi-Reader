@@ -569,27 +569,29 @@ class AnkiManager {
         
         let escapedWord = word.replacingOccurrences(of: "\"", with: "")
         
+        var search = ["\"\(firstField):\(escapedWord)\""]
+        if !checkAllModels {
+            search.append("\"note:\(noteTypeName)\"")
+        }
+        switch duplicateScope {
+        case .collection:
+            break
+        case .deck:
+            search.append("\"deck:\(deck)\"")
+        case .deckroot:
+            let rootDeck = deck.split(separator: "::", maxSplits: 1).first.map(String.init) ?? deck
+            search.append("\"deck:\(rootDeck)\"")
+        }
+        let query = search.joined(separator: " ")
+        
         if useAnkiConnect {
-            var search: [String] = []
-            search.append("\"\(firstField):\(escapedWord)\"")
-            if ankiConnectConfig?.checkAllModels != true {
-                search.append("\"note:\(noteTypeName)\"")
-            }
-            switch ankiConnectConfig?.duplicateScope ?? .collection {
-            case .collection:
-                break
-            case .deck:
-                search.append("\"deck:\(deck)\"")
-            case .deckroot:
-                let rootDeck = deck.split(separator: "::", maxSplits: 1).first.map(String.init) ?? deck
-                search.append("\"deck:\(rootDeck)\"")
-            }
-            _ = try? await ankiConnectRequest(action: "guiBrowse", params: ["query": search.joined(separator: " ")])
+            _ = try? await ankiConnectRequest(action: "guiBrowse", params: ["query": query])
         } else {
             let ids = AnkiSyncManager.shared.duplicates(word: word, noteType: noteTypeName, deck: deck, scope: duplicateScope, checkAllModels: checkAllModels)
+            let notes = "nid:" + ids.map(String.init).joined(separator: ",")
             var urlComponents = URLComponents(string: Self.searchCallback)
             urlComponents?.queryItems = [
-                URLQueryItem(name: "query", value: ids.isEmpty ? "\(firstField):\"\(escapedWord)\"" : "nid:" + ids.map(String.init).joined(separator: ","))
+                URLQueryItem(name: "query", value: ids.isEmpty ? query : "\(notes) OR (\(query))")
             ]
             
             if let url = urlComponents?.url {

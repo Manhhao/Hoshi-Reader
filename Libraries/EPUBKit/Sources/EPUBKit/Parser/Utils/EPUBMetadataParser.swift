@@ -90,10 +90,17 @@ class EPUBMetadataParserImplementation: EPUBMetadataParser {
         // Parse dc:creator (primary author) with optional OPF attributes
         // Creator is the primary responsible party for the intellectual content
         // EPUB spec recommends using creator for authors and contributor for others
+        let creators = xmlElement["dc:creator"].all ?? []
+        let roles = (xmlElement["meta"].all ?? []).filter { $0.attributes["property"] == "role" }
+        let author = creators.first { creator in
+            let refines = "#\(creator.attributes["id"] ?? "")"
+            return creator.attributes["opf:role"] == "aut" || roles.contains { $0.attributes["refines"] == refines && $0.value == "aut" }
+        }
+        let creator = author ?? creators.first
         metadata.creator = EPUBCreator(
-            name: xmlElement["dc:creator"].value,
-            role: xmlElement["dc:creator"].attributes["opf:role"],
-            fileAs: xmlElement["dc:creator"].attributes["opf:file-as"]
+            name: creator?.value,
+            role: creator?.attributes["opf:role"],
+            fileAs: creator?.attributes["opf:file-as"]
         )
         
         // STANDARD DUBLIN CORE ELEMENTS

@@ -907,7 +907,7 @@ final class ShelfCollectionViewController: UIViewController, UICollectionViewDel
     }
     
     private func markActions(_ books: Set<BookMetadata>, from view: UIView? = nil, completion: @escaping () -> Void = {}) -> [UIMenuElement] {
-        let readable = books.filter { !$0.isCompleted && (($0.characterCount ?? 0) > 0 || FileManager.default.fileExists(atPath: try! BookStorage.getBooksDirectory().appendingPathComponent($0.folder).appendingPathComponent(FileNames.bookinfo).path)) }
+        let readable = books.filter { !viewModel.isEPUBRemoved($0) && !$0.isCompleted && (($0.characterCount ?? 0) > 0 || FileManager.default.fileExists(atPath: try! BookStorage.getBooksDirectory().appendingPathComponent($0.folder).appendingPathComponent(FileNames.bookinfo).path)) }
         let unreadable = books.filter(viewModel.canMarkUnread)
         let read = if books.count == 1, books.first!.isCompleted {
             UIAction(title: String(localized: "Completion Date"), image: UIImage(systemName: "calendar")) { [unowned self] _ in

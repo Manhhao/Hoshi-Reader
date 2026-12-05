@@ -164,7 +164,7 @@ struct ReaderWebView: UIViewRepresentable {
     var onHighlightUpdated: (HighlightColor, UUID) -> Void
     var onImageTapped: (URL) -> Void
     var onPageCuesChanged: ([String], Bool?) -> Void
-    var pageCurl: PageCurlController?
+    var pageTurn: PageTurnController?
     var isSnapshotter = false
     var snapshotterIndex = 0
     let maxSelectionLength: Int = 16
@@ -174,8 +174,8 @@ struct ReaderWebView: UIViewRepresentable {
     }
     
     func makeUIView(context: Context) -> WKWebView {
-        if isSnapshotter, let pageCurl {
-            return pageCurl.makeSnapshotter(context.coordinator, index: snapshotterIndex, size: viewSize)
+        if isSnapshotter, let pageTurn {
+            return pageTurn.makeSnapshotter(context.coordinator, index: snapshotterIndex, size: viewSize)
         }
         
         let config = WKWebViewConfiguration()
@@ -241,11 +241,11 @@ struct ReaderWebView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.parent = self
         if isSnapshotter {
-            pageCurl?.requestCaptures()
+            pageTurn?.requestCaptures()
             return
         }
         if let webView = webView as? HoshiWKWebView {
-            pageCurl?.attachLive(context.coordinator, webView: webView)
+            pageTurn?.attachLiveWebView(context.coordinator, webView: webView)
         }
         context.coordinator.measurePages()
         
@@ -292,7 +292,7 @@ struct ReaderWebView: UIViewRepresentable {
                 case .highlightSasayakiCue(let id, let reveal):
                     let revealFlag = reveal ? "true" : "false"
                     let cue = context.coordinator.javaScriptStringLiteral(id)
-                    pageCurl?.requestCaptures()
+                    pageTurn?.requestCaptures()
                     webView.evaluateJavaScript("window.hoshiReader.highlightSasayakiCue(\(cue), \(revealFlag))") { result, _ in
                         if let progress = result as? Double {
                             onPageTurn()
@@ -301,7 +301,7 @@ struct ReaderWebView: UIViewRepresentable {
                         }
                     }
                 case .clearSasayakiCue:
-                    pageCurl?.requestCaptures()
+                    pageTurn?.requestCaptures()
                     webView.evaluateJavaScript("window.hoshiReader.clearSasayakiCue()") { _, _ in }
                 case .scrollToSasayakiImage(let index, let completion):
                     webView.evaluateJavaScript("window.hoshiReader.scrollToSasayakiImage(\(index))") { result, _ in
@@ -409,7 +409,7 @@ struct ReaderWebView: UIViewRepresentable {
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             if message.name == "snapshotterReady" {
                 if let lastPage = message.body as? Int, message.frameInfo.request.url?.path == currentURL?.path {
-                    parent.pageCurl?.snapshotterReady(self, lastPage: lastPage)
+                    parent.pageTurn?.markSnapshotterReady(self, lastPage: lastPage)
                 }
                 return
             }
@@ -432,8 +432,8 @@ struct ReaderWebView: UIViewRepresentable {
             if message.name == "pageChanged" {
                 if let page = message.body as? Int, let url = message.webView?.url {
                     parent.onPageChanged(url, page)
-                    if let pageCurl = parent.pageCurl {
-                        afterPaint { pageCurl.livePageChanged(page) }
+                    if let pageTurn = parent.pageTurn {
+                        afterPaint { pageTurn.updateLivePage(page) }
                     }
                 }
                 return
@@ -457,7 +457,7 @@ struct ReaderWebView: UIViewRepresentable {
                 } else if pendingProgress >= 0.99 {
                     saveBookmark()
                 }
-                UIView.animate(withDuration: parent.pageCurl?.isActive == true ? 0 : 0.25) {
+                UIView.animate(withDuration: parent.pageTurn?.isActive == true ? 0 : 0.25) {
                     message.webView?.alpha = 1
                 }
                 message.webView?.evaluateJavaScript(textAnimationScript) { _, _ in }
@@ -607,6 +607,7 @@ struct ReaderWebView: UIViewRepresentable {
                     margin-block-start: 0 !important;
                     break-before: column !important;
                     -webkit-column-break-before: always !important;
+                    \(parent.userConfig.centerText ? "inline-size: fit-content !important; margin-inline: auto !important;" : "")
                 }
                 p.hoshi-sentence {
                     text-indent: 0 !important;
@@ -1078,7 +1079,7 @@ struct ReaderWebView: UIViewRepresentable {
                 return
             }
             if parent.isSnapshotter {
-                parent.pageCurl?.snapshotterTerminated(self)
+                parent.pageTurn?.invalidateSnapshotter(self)
                 return
             }
             guard let currentURL, let appDirectory = try? BookStorage.getAppDirectory() else { return }
@@ -1122,7 +1123,7 @@ struct ReaderWebView: UIViewRepresentable {
                         if let completion {
                             completion()
                         } else {
-                            self.parent.pageCurl?.cover(forward: direction == .forward)
+                            self.parent.pageTurn?.cover(forward: direction == .forward)
                         }
                     }
                 }
@@ -1167,7 +1168,7 @@ struct ReaderWebView: UIViewRepresentable {
         }
         
         private func swipe(_ direction: NavigationDirection) {
-            if parent.pageCurl?.allowsInstantTurn(forward: direction == .forward) != false {
+            if parent.pageTurn?.allowsInstantTurn(forward: direction == .forward) != false {
                 navigate(direction)
             }
         }
@@ -1177,7 +1178,7 @@ struct ReaderWebView: UIViewRepresentable {
                 return
             }
             
-            if (webView as? HoshiWKWebView)?.hasSelection == true || parent.pageCurl?.isActive == true {
+            if (webView as? HoshiWKWebView)?.hasSelection == true || parent.pageTurn?.isActive == true {
                 return
             }
             
