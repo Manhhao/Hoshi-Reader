@@ -924,6 +924,9 @@
         }
       }
     },
+    "No Queued Cards" : {
+
+    },
     "None" : {
       "comment" : "Context: Shared label in dictionary, Anki, or AnkiConnect settings. Surrounding UI may be a row label, alert action, or connection status.",
       "localizations" : {
@@ -1007,6 +1010,9 @@
         }
       }
     },
+    "Queued Cards" : {
+
+    },
     "Reset" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
       "localizations" : {
@@ -1063,6 +1069,9 @@
           }
         }
       }
+    },
+    "Send Now" : {
+
     },
     "Settings" : {
       "comment" : "Context: Settings > Dictionaries > Settings subview. Surrounding UI includes lookup scan controls, collapsed dictionary mode, behavior toggles, and custom CSS editor.",
@@ -1300,6 +1309,9 @@
       }
     },
     "Username" : {
+
+    },
+    "Waiting to Send" : {
 
     },
     "Waiting to Upload" : {

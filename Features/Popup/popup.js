@@ -1560,13 +1560,7 @@ async function checkDuplicates(entryIndex) {
         return;
     }
     
-    if (window.useAnkiConnect && !window.isAnkiConnectReachable) {
-        getButtonSlots('mine', entryIndex).forEach(slot => {
-            updateButtonSlot(slot, { state: 'default', enabled: false });
-            updateButtonSlot(getButtonSlot('note', entryIndex, Number(slot.dataset.slotIndex)), { hidden: true });
-        });
-        return;
-    }
+    const isOffline = window.useAnkiConnect && !window.isAnkiConnectReachable;
     
     const results = await webkit.messageHandlers.duplicateCheck.postMessage({
         '{expression}': entry.expression,
@@ -1581,7 +1575,7 @@ async function checkDuplicates(entryIndex) {
             enabled: isValidFormat && !(isDuplicate && !window.allowDupes)
         });
         updateButtonSlot(getButtonSlot('note', entryIndex, i), {
-            hidden: !isDuplicate || window.disableShowNotes
+            hidden: !isDuplicate || isOffline || window.disableShowNotes
         });
     });
 }

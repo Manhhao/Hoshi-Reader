@@ -12,6 +12,7 @@ struct AnkiView: View {
     @State private var ankiManager = AnkiManager.shared
     @State private var dictionaryManager = DictionaryManager.shared
     @State private var syncManager = AnkiSyncManager.shared
+    @State private var ankiQueue = AnkiQueue.shared
     @State private var confirmFetch = false
     
     private let maxFormats = 3
@@ -66,6 +67,20 @@ struct AnkiView: View {
                     }
                 } footer: {
                     Text("Import a backup of your collection or log in to a sync server to enable Hoshi Reader to check for duplicates. Connecting to a sync server will keep the collection up to date automatically and also enables mining media in glossaries.", tableName: "Dictionaries")
+                }
+            }
+            
+            if !ankiQueue.notes.isEmpty {
+                Section {
+                    NavigationLink {
+                        AnkiQueueView()
+                    } label: {
+                        LabeledContent {
+                            Text(ankiQueue.notes.count, format: .number)
+                        } label: {
+                            Text("Waiting to Send", tableName: "Dictionaries")
+                        }
+                    }
                 }
             }
             

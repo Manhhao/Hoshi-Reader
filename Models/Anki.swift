@@ -89,6 +89,13 @@ struct AnkiPendingNote: Codable, Equatable {
     let added: Date
 }
 
+struct AnkiQueuedNote: Codable, Equatable {
+    let pending: AnkiPendingNote
+    let fields: [String: String]
+    let tags: [String]
+    var lastError: String?
+}
+
 struct AnkiConnectConfig: Codable {
     var url: String?
     var timeout: Int

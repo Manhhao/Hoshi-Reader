@@ -126,6 +126,7 @@ class AnkiManager {
             ankiConnectError = nil
             isLocalNetworkDenied = false
             save()
+            await sendQueuedNotes()
         } catch {
             isAnkiConnectReachable = false
             isLocalNetworkDenied = (error as NSError).description.contains("Local network prohibited")
@@ -216,36 +217,7 @@ class AnkiManager {
         ]
         
         let uploadedMedia = uploadsMedia ? await queueMedia(format: format, context: context, content: content) : [:]
-        
-        var values: [String: String] = [:]
-        for (field, fieldContent) in format.fieldMappings {
-            let value = fieldContent.replacing(Self.handlebarRegex) { match in
-                let handlebar = String(match.0)
-                if let filename = uploadedMedia[handlebar] {
-                    return handlebar == Handlebars.bookCover.rawValue ? "<img src=\"\(filename)\">" : "[sound:\(filename)]"
-                }
-                return handlebarToValue(handlebar: handlebar, context: context, content: content, singleGlossaries: singleGlossaries)
-            }
-            if !value.isEmpty {
-                values[field] = value
-            }
-        }
-        
-        var queuedMedia = Array(uploadedMedia.values)
-        if embedMedia || uploadsMedia, let json = content["dictionaryMedia"] {
-            let dictMedia = (try? JSONDecoder().decode([DictionaryMedia].self, from: Data(json.utf8))) ?? []
-            for media in dictMedia where values.values.contains(where: { $0.contains(media.filename) }) {
-                let mediaData = LookupEngine.shared.getMediaFile(dictName: media.dictionary, mediaPath: media.path)
-                let replacement: String
-                if uploadsMedia, let filename = AnkiSyncManager.shared.queueMedia(mediaData, kind: "dict", ext: URL(fileURLWithPath: media.path).pathExtension, fallback: "png") {
-                    replacement = filename
-                    queuedMedia.append(filename)
-                } else {
-                    replacement = "data:\(mimeType(for: media.path));base64,\(mediaData.base64EncodedString())"
-                }
-                values = values.mapValues { $0.replacingOccurrences(of: media.filename, with: replacement) }
-            }
-        }
+        let (values, queuedMedia) = noteFields(format: format, context: context, content: content, singleGlossaries: singleGlossaries, media: uploadedMedia, queuesMedia: uploadsMedia)
         
         for (field, value) in values {
             queryItems.append(URLQueryItem(name: "fld" + field, value: value))
@@ -284,6 +256,39 @@ class AnkiManager {
         return false
     }
     
+    private func noteFields(format: AnkiCardFormat, context: MiningContext, content: [String: String], singleGlossaries: [String: String], media: [String: String], queuesMedia: Bool) -> (fields: [String: String], media: [String]) {
+        var values: [String: String] = [:]
+        for (field, fieldContent) in format.fieldMappings {
+            let value = fieldContent.replacing(Self.handlebarRegex) { match in
+                let handlebar = String(match.0)
+                if let filename = media[handlebar] {
+                    return handlebar == Handlebars.bookCover.rawValue ? "<img src=\"\(filename)\">" : "[sound:\(filename)]"
+                }
+                return handlebarToValue(handlebar: handlebar, context: context, content: content, singleGlossaries: singleGlossaries)
+            }
+            if !value.isEmpty {
+                values[field] = value
+            }
+        }
+        
+        var queuedMedia = Array(media.values)
+        if embedMedia || queuesMedia, let json = content["dictionaryMedia"] {
+            let dictMedia = (try? JSONDecoder().decode([DictionaryMedia].self, from: Data(json.utf8))) ?? []
+            for media in dictMedia where values.values.contains(where: { $0.contains(media.filename) }) {
+                let mediaData = LookupEngine.shared.getMediaFile(dictName: media.dictionary, mediaPath: media.path)
+                let replacement: String
+                if queuesMedia, let filename = AnkiSyncManager.shared.queueMedia(mediaData, kind: "dict", ext: URL(fileURLWithPath: media.path).pathExtension, fallback: "png") {
+                    replacement = filename
+                    queuedMedia.append(filename)
+                } else {
+                    replacement = "data:\(mimeType(for: media.path));base64,\(mediaData.base64EncodedString())"
+                }
+                values = values.mapValues { $0.replacingOccurrences(of: media.filename, with: replacement) }
+            }
+        }
+        return (values, queuedMedia)
+    }
+    
     private func queueMedia(format: AnkiCardFormat, context: MiningContext, content: [String: String]) async -> [String: String] {
         let sync = AnkiSyncManager.shared
         let mappings = format.fieldMappings.values
@@ -298,7 +303,7 @@ class AnkiManager {
             media[Handlebars.sasayakiAudio.rawValue] = sync.queueMedia(audioData, kind: "sasayaki", ext: "mp3", fallback: "mp3")
         }
         if mappings.contains(where: { $0.contains(Handlebars.audio.rawValue) }),
-           let audio = content["audio"], audio.hasPrefix("http://localhost:\(LocalFileServer.port)/localaudio/"),
+           let audio = content["audio"], useAnkiConnect || audio.hasPrefix("http://localhost:\(LocalFileServer.port)/localaudio/"),
            let audioURL = URL(string: audio),
            let audioData = try? await URLSession.shared.data(from: audioURL).0 {
             media[Handlebars.audio.rawValue] = sync.queueMedia(audioData, kind: "audio", ext: audioURL.pathExtension, fallback: "mp3")
@@ -316,103 +321,113 @@ class AnkiManager {
             singleGlossaries = [:]
         }
         
-        var fields: [String: String] = [:]
-        var audioFields: [String] = []
-        var sasayakiAudioFields: [String] = []
-        var pictureFields: [String] = []
+        let media = await queueMedia(format: format, context: context, content: content)
+        let fields = noteFields(format: format, context: context, content: content, singleGlossaries: singleGlossaries, media: media, queuesMedia: true).fields
+        let tags = resolveTags(format: format, context: context, content: content, singleGlossaries: singleGlossaries)
+        let word = firstFieldWord(format: format) {
+            handlebarToValue(handlebar: $0, context: context, content: content, singleGlossaries: singleGlossaries)
+        } ?? ""
+        let note = AnkiQueuedNote(
+            pending: AnkiPendingNote(word: word, noteType: noteType, deck: deck, added: Date()),
+            fields: fields,
+            tags: tags.split(separator: " ").map(String.init)
+        )
         
-        for (field, fieldContent) in format.fieldMappings {
-            if fieldContent == Handlebars.audio.rawValue {
-                audioFields.append(field)
-            } else if fieldContent == Handlebars.sasayakiAudio.rawValue {
-                sasayakiAudioFields.append(field)
-            } else if fieldContent == Handlebars.bookCover.rawValue {
-                pictureFields.append(field)
+        AnkiQueue.shared.add(note)
+        NotificationCenter.default.post(name: Self.wordAddedNotification, object: nil)
+        Task {
+            if isAnkiConnectReachable {
+                await sendQueuedNotes()
             } else {
-                fields[field] = fieldContent.replacing(Self.handlebarRegex) { match in
-                    handlebarToValue(handlebar: String(match.0), context: context, content: content, singleGlossaries: singleGlossaries)
-                }
+                await pingAnkiConnect()
+            }
+        }
+        return true
+    }
+    
+    func sendQueuedNotes() async {
+        let queue = AnkiQueue.shared
+        guard useAnkiConnect, isAnkiConnectReachable, !queue.isSending else {
+            return
+        }
+        queue.isSending = true
+        defer { queue.isSending = false }
+        
+        var tried: [AnkiPendingNote] = []
+        var hasSent = false
+        while let note = queue.notes.first(where: { !tried.contains($0.pending) }) {
+            tried.append(note.pending)
+            do {
+                try await send(note)
+                queue.remove(note)
+                hasSent = true
+            } catch AnkiConnectError.ankiconnectError(let message) where message.contains("duplicate") {
+                removeQueued(note)
+            } catch AnkiConnectError.ankiconnectError(let message) {
+                queue.setError(message, for: note)
+            } catch {
+                isAnkiConnectReachable = false
+                break
             }
         }
         
-        var options = duplicateOptions(deck: deck)
+        guard hasSent else {
+            return
+        }
+        NotificationCenter.default.post(name: Self.wordAddedNotification, object: nil)
+        if ankiConnectConfig?.forceSync == true {
+            await syncAnkiConnect()
+        }
+    }
+    
+    func removeQueued(_ note: AnkiQueuedNote) {
+        AnkiQueue.shared.remove(note)
+        discardMedia(of: note)
+    }
+    
+    private func send(_ note: AnkiQueuedNote) async throws {
+        let files = mediaFiles(of: note)
+        var actions = try files.map { file in
+            ankiConnectAction("storeMediaFile", params: [
+                "filename": file.lastPathComponent,
+                "data": try Data(contentsOf: file).base64EncodedString()
+            ])
+        }
+        
+        var options = duplicateOptions(deck: note.pending.deck)
         options["allowDuplicate"] = allowDupes
-        var note: [String: Any] = [
-            "deckName": deck,
-            "modelName": noteType,
-            "fields": fields,
+        var request: [String: Any] = [
+            "deckName": note.pending.deck,
+            "modelName": note.pending.noteType,
+            "fields": note.fields,
             "options": options
         ]
+        if !note.tags.isEmpty {
+            request["tags"] = note.tags
+        }
+        actions.append(ankiConnectAction("addNote", params: ["note": request]))
         
-        var audio: [[String: Any]] = []
-        if !audioFields.isEmpty, let audioURL = content["audio"],
-           let url = URL(string: audioURL),
-           let audioData = try? await URLSession.shared.data(from: url).0 {
-            audio.append([
-                "data": audioData.base64EncodedString(),
-                "filename": "hoshi_audio_\(audioData.sha1).mp3",
-                "fields": audioFields
-            ])
-        }
-        if !sasayakiAudioFields.isEmpty, let audioData = context.sasayakiAudioData {
-            audio.append([
-                "data": audioData.base64EncodedString(),
-                "filename": "hoshi_sasayaki_\(audioData.sha1).mp3",
-                "fields": sasayakiAudioFields
-            ])
-        }
-        if !audio.isEmpty {
-            note["audio"] = audio
+        let results = try await ankiConnectRequest(action: "multi", params: ["actions": actions]) as? [[String: Any]] ?? []
+        if let error = results.lazy.compactMap({ $0["error"] as? String }).first {
+            throw AnkiConnectError.ankiconnectError(error)
         }
         
-        if !pictureFields.isEmpty, let coverURL = context.coverURL,
-           let coverData = try? Data(contentsOf: coverURL) {
-            let filename = "hoshi_cover_\(coverData.sha1).\(coverURL.pathExtension)"
-            if let stored = try? await ankiConnectRequest(action: "getMediaFilesNames", params: ["pattern": filename]) as? [String], !stored.isEmpty {
-                for field in pictureFields {
-                    fields[field] = "<img src=\"\(filename)\">"
-                }
-                note["fields"] = fields
-            } else {
-                note["picture"] = [[
-                    "data": coverData.base64EncodedString(),
-                    "filename": filename,
-                    "fields": pictureFields
-                ]]
-            }
+        for file in files {
+            try? FileManager.default.removeItem(at: file)
+            AnkiSyncManager.shared.uploadedMedia.insert(file.lastPathComponent)
         }
-        
-        if let json = content["dictionaryMedia"],
-           let dictionaryMedia = try? JSONDecoder().decode([DictionaryMedia].self, from: Data(json.utf8)) {
-            for media in dictionaryMedia where fields.values.contains(where: { $0.contains(media.filename) }) {
-                let mediaData = LookupEngine.shared.getMediaFile(dictName: media.dictionary, mediaPath: media.path)
-                let ext = media.path.split(separator: ".").last!
-                let filename = "hoshi_dict_\(mediaData.sha1).\(ext)"
-                fields = fields.mapValues { $0.replacingOccurrences(of: media.filename, with: filename) }
-                _ = try? await ankiConnectRequest(action: "storeMediaFile", params: [
-                    "filename": filename,
-                    "data": mediaData.base64EncodedString()
-                ])
-            }
-            note["fields"] = fields
+    }
+    
+    private func mediaFiles(of note: AnkiQueuedNote) -> [URL] {
+        AnkiSyncManager.shared.mediaFiles.filter { file in
+            note.fields.values.contains { $0.contains(file.lastPathComponent) }
         }
-        
-        let tagList = resolveTags(format: format, context: context, content: content, singleGlossaries: singleGlossaries).split(separator: " ").map(String.init)
-        if !tagList.isEmpty {
-            note["tags"] = tagList
-        }
-        
-        do {
-            _ = try await ankiConnectRequest(action: "addNote", params: ["note": note])
-            NotificationCenter.default.post(name: Self.wordAddedNotification, object: nil)
-            LocalFileServer.shared.clearMedia()
-            
-            if ankiConnectConfig?.forceSync == true {
-                await syncAnkiConnect()
-            }
-            return true
-        } catch {
-            return false
+    }
+    
+    private func discardMedia(of note: AnkiQueuedNote) {
+        let queuedFields = AnkiQueue.shared.notes.flatMap(\.fields.values)
+        for file in mediaFiles(of: note) where !queuedFields.contains(where: { $0.contains(file.lastPathComponent) }) {
+            try? FileManager.default.removeItem(at: file)
         }
     }
     
@@ -433,7 +448,17 @@ class AnkiManager {
             }
         }
         
-        var results = Array(repeating: false, count: words.count)
+        var results = zip(cardFormats, words).map { format, word in
+            guard let word, let deck = format.selectedDeck, let noteType = format.selectedNoteType else {
+                return false
+            }
+            return AnkiQueue.shared.notes.contains {
+                AnkiSyncManager.matches($0.pending, word: word, noteType: noteType, deck: deck, scope: duplicateScope, checkAllModels: checkAllModels)
+            }
+        }
+        guard isAnkiConnectReachable else {
+            return results
+        }
         
         var notes: [[String: Any]] = []
         var noteIndices: [Int] = []
@@ -468,7 +493,7 @@ class AnkiManager {
                     guard let canAdd = noteResult["canAdd"] as? Bool else {
                         continue
                     }
-                    results[index] = !canAdd
+                    results[index] = results[index] || !canAdd
                 }
             }
         } catch {}
@@ -886,13 +911,7 @@ class AnkiManager {
             throw AnkiConnectError.invalidUrl
         }
         
-        var body: [String: Any] = ["action": action, "version": 6]
-        if let params {
-            body["params"] = params
-        }
-        if let apiKey = ankiConnectConfig?.apiKey, !apiKey.isEmpty {
-            body["key"] = apiKey
-        }
+        let body = ankiConnectAction(action, params: params)
         
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -908,6 +927,17 @@ class AnkiManager {
         }
         
         return json["result"]
+    }
+    
+    private func ankiConnectAction(_ action: String, params: [String: Any]? = nil) -> [String: Any] {
+        var body: [String: Any] = ["action": action, "version": 6]
+        if let params {
+            body["params"] = params
+        }
+        if let apiKey = ankiConnectConfig?.apiKey, !apiKey.isEmpty {
+            body["key"] = apiKey
+        }
+        return body
     }
     
     private func mimeType(for path: String) -> String {
