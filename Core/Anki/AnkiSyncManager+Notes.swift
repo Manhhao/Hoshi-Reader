@@ -300,7 +300,7 @@ extension AnkiSyncManager {
         return ids
     }
     
-    private static func matches(_ note: AnkiPendingNote, word: String, noteType: String, deck: String, scope: DuplicateScope, checkAllModels: Bool) -> Bool {
+    static func matches(_ note: AnkiPendingNote, word: String, noteType: String, deck: String, scope: DuplicateScope, checkAllModels: Bool) -> Bool {
         wordKey(note.word) == wordKey(word)
             && (checkAllModels || note.noteType.caseInsensitiveCompare(noteType) == .orderedSame)
             && (scope == .collection || deckMatches(note.deck, deck: deck, scope: scope))

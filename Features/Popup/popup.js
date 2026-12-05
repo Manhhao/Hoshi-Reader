@@ -1561,29 +1561,21 @@ async function checkDuplicates(entryIndex) {
     }
     
     const isOffline = window.useAnkiConnect && !window.isAnkiConnectReachable;
-    if (isOffline && !window.queueOffline) {
-        getButtonSlots('mine', entryIndex).forEach(slot => {
-            updateButtonSlot(slot, { state: 'default', enabled: false });
-            updateButtonSlot(getButtonSlot('note', entryIndex, Number(slot.dataset.slotIndex)), { hidden: true });
-        });
-        return;
-    }
-
+    
     const results = await webkit.messageHandlers.duplicateCheck.postMessage({
         '{expression}': entry.expression,
         '{reading}': entry.reading
     });
     getButtonSlots('mine', entryIndex).forEach(slot => {
         const i = Number(slot.dataset.slotIndex);
-        const isQueued = results?.queued?.[i] === true;
-        const isDuplicate = isQueued || results?.duplicates?.[i] === true;
+        const isDuplicate = results?.[i] === true;
         const isValidFormat = window.validFormatFlags[i];
         updateButtonSlot(slot, {
-            state: isQueued ? 'queued' : isDuplicate ? 'duplicate' : 'default',
+            state: isDuplicate ? 'duplicate' : 'default',
             enabled: isValidFormat && !(isDuplicate && !window.allowDupes)
         });
         updateButtonSlot(getButtonSlot('note', entryIndex, i), {
-            hidden: !isDuplicate || isQueued || isOffline || window.disableShowNotes
+            hidden: !isDuplicate || isOffline || window.disableShowNotes
         });
     });
 }
